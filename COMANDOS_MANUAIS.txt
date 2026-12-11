@@ -1,0 +1,94 @@
+================================================================================
+COMANDOS PARA INSTALAÇÃO MANUAL — OpenCode Infinite no Termux
+================================================================================
+Repositório: /storage/emulated/0/OPENCODE INFINITY TERMUX BY DJ M.S.N/OPENCODE INFINITY TERMUX
+Créditos: DJ M.S.N.
+
+--------------------------------------------------------------------------------
+PASSO 1 — Instalar o Termux (se ainda não tiver)
+--------------------------------------------------------------------------------
+Use o APK oficial que está na pasta raiz deste diretório:
+
+  /storage/emulated/0/OPENCODE INFINITY TERMUX BY DJ M.S.N/
+
+Arquivo: termux-app_v0.118.3_arm64-v8a.apk (v0.118.3, arm64-v8a, ~33,5 MB)
+
+Após instalar o Termux, abri-lo e executar:
+  termux-setup-storage
+
+--------------------------------------------------------------------------------
+PASSO 2 — Entrar na pasta do repositório
+--------------------------------------------------------------------------------
+No Termux, execute:
+
+  cd "/storage/emulated/0/OPENCODE INFINITY TERMUX BY DJ M.S.N/OPENCODE INFINITY TERMUX"
+
+--------------------------------------------------------------------------------
+PASSO 3 — Dar permissão aos scripts
+--------------------------------------------------------------------------------
+  chmod +x install-termux.sh setup-termux.sh app/opencode-infinite.sh ctl-infinite.sh
+
+--------------------------------------------------------------------------------
+PASSO 4 — Instalar dependências e OpenCode CLI
+--------------------------------------------------------------------------------
+  ./install-termux.sh
+
+Este script instala:
+  git curl wget tor privoxy nodejs openssl
+  npm install -g @opencode/opencode   (OpenCode CLI)
+
+--------------------------------------------------------------------------------
+PASSO 5 — Adaptação automática ao Termux
+--------------------------------------------------------------------------------
+  ./setup-termux.sh
+
+Este script:
+  - Detecta o caminho do opencode (OC_REAL)
+  - Ajusta o config.env com os caminhos do seu Termux
+  - Configura Tor na porta 9050 e Privoxy na porta 8118
+  - Testa se Tor e Privoxy estão respondendo
+
+--------------------------------------------------------------------------------
+PASSO 6 — Iniciar o OpenCode com rotação de IP
+--------------------------------------------------------------------------------
+Opção A — Launcher interativo (recomendado na primeira vez):
+  ./app/opencode-infinite.sh
+  # Escolha TOR quando perguntar o egress
+
+Opção B — Iniciar direto com Tor/Privoxy:
+  ./ctl-infinite.sh start
+
+--------------------------------------------------------------------------------
+COMANDOS ÚTEIS DE CONTROLE
+--------------------------------------------------------------------------------
+./ctl-infinite.sh start        # inicia rotator com proxy Tor (IP rotacionado)
+./ctl-infinite.sh stop         # para o rotator
+./ctl-infinite.sh restart      # reinicia o rotator
+./ctl-infinite.sh rotate-ip    # pede novo IP ao Tor e reinicia o rotator
+./ctl-infinite.sh status       # mostra IP, proxy, monitor e watchdog
+./ctl-infinite.sh ip           # mostra apenas o IP de saída atual
+
+./ctl-infinite.sh monitor start    # monitora limite automaticamente e rotaciona IP
+./ctl-infinite.sh monitor stop     # para o monitor
+./ctl-infinite.sh watchdog start   # inicia watchdog com proxy
+./ctl-infinite.sh watchdog stop    # para o watchdog
+
+--------------------------------------------------------------------------------
+ARQUIVO DE CONFIGURAÇÃO
+--------------------------------------------------------------------------------
+Edite o arquivo config.env se precisar mudar algo:
+
+  OC_EGRESS_DEFAULT=TOR      # egress padrão: TOR, WARP, PROXY, NONE ou ASK
+  OC_REAL=/caminho/do/opencode   # caminho do binário opencode no seu Termux
+  TOR_SOCKS_PORT=9050
+  TOR_HTTP_PORT=8118
+
+--------------------------------------------------------------------------------
+NOTA
+--------------------------------------------------------------------------------
+O arquivo config.env, logs, pids e cache do Tor NÃO estão no repositório
+(.gitignore). Cada usuário gera os seus próprios ao rodar os scripts.
+
+--------------------------------------------------------------------------------
+Créditos: DJ M.S.N.
+================================================================================

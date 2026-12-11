@@ -19,14 +19,25 @@ pkg update -y && pkg upgrade -y
 echo "[2/6] Instalando dependências (git curl wget tor privoxy nodejs)..."
 pkg install -y git curl wget tor privoxy nodejs openssl
 
-# --- 3. Instalar OpenCode CLI (npm) ---
-echo "[3/6] Instalando OpenCode CLI via npm..."
-if ! command -v opencode >/dev/null 2>&1; then
-  npm install -g @opencode/cli || {
-    echo "AVISO: npm install falhou. Tente manualmente: npm install -g @opencode/cli"
-  }
-else
+# --- 3. OpenCode CLI (já instalado no Termux; npm @opencode/cli não suporta Android) ---
+echo "[3/6] Verificando OpenCode CLI..."
+if command -v opencode >/dev/null 2>&1; then
   echo "   OpenCode já instalado: $(command -v opencode)"
+else
+  # Fallback: tentar binário existente em ~/.local/bin/opencode
+  if command -v opencode >/dev/null 2>&1; then
+    echo "   OpenCode já instalado: $(command -v opencode)"
+  else
+    echo "   Instalando OpenCode para Termux via bd-loser/opencode-bionic..."
+    pkg update -y && pkg upgrade -y
+    pkg install -y curl git nodejs-lts
+    curl -fsSL https://raw.githubusercontent.com/bd-loser/opencode-bionic/main/repo-setup.sh | bash
+    if command -v opencode >/dev/null 2>&1; then
+      echo "   OpenCode instalado: $(command -v opencode)"
+    else
+      echo "AVISO: opencode não encontrado após instalação. Rode o repo-setup manualmente."
+    fi
+  fi
 fi
 
 # --- 4. Verificar binário opencode ---

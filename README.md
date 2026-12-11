@@ -47,6 +47,36 @@ Ou use o script pronto:
 > Nao e necessario informar usuario ou senha para baixar.
 > Apenas o dono do repositorio precisa de token para **enviar** atualizacoes (push).
 
+---
+
+### 🚀 Instalação rápida (UM COMANDO SÓ)
+
+Quer tudo instalado e rodando automaticamente? Copie e cole este comando no Termux:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/MSN1306/OPENCODE-INFINITY-TERMUX/main/app/instalar-opencode-infinite.sh | bash
+```
+
+O que ele faz sozinho:
+1. Atualiza pacotes do Termux
+2. Instala dependências (`git curl wget tor privoxy nodejs-lts openssl`)
+3. Instala o **OpenCode** via `opencode-bionic` (funciona no Android — não usa `@opencode/cli`)
+4. Baixa/atualiza este repositório do GitHub
+5. Corrige permissões (`chmod +x`) de todos os scripts
+6. Roda o `setup-termux.sh`
+7. Desativa prompts de atualização via npm (evita loop de erro no Android)
+8. Inicia o OpenCode em **background** (sem abrir a tela do launcher)
+
+Depois termine com:
+
+```bash
+cd ~/OPENCODE-INFINITY-TERMUX
+./app/opencode-infinite-bg.sh status   # ver se está online
+./app/opencode-infinite-bg.sh ip        # ver o IP de saída
+```
+
+---
+
 ### 2. Instale o OpenCode (CLI)
 
 No Termux/Android **não use** `npm install -g @opencode/cli` (não suporta Android — erro `EBADPLATFORM`).

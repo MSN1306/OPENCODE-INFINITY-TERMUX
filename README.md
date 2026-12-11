@@ -34,12 +34,9 @@ No Termux:
 pkg update && pkg upgrade -y
 pkg install git curl wget tor privoxy nodejs -y
 
-git clone https://github.com/SEU_USUARIO/opencode-infinite-termux.git
+git clone https://github.com/MSN1306/opencode-infinite-termux.git
 cd opencode-infinite-termux
 ```
-
-> Substitua `SEU_USUARIO` pelo seu usuário do GitHub.
-
 ### 2. Instale o OpenCode (CLI)
 
 ```bash

@@ -37,7 +37,9 @@ After installing, open Termux and run:
 termux-setup-storage
 ```
 
-### 2. Clone the repository
+### 2. Clone the repository (NO login, NO password)
+
+The repository is **public**. Anyone can download without registration:
 
 ```bash
 pkg update && pkg upgrade -y
@@ -46,6 +48,15 @@ pkg install git curl wget tor privoxy nodejs -y
 git clone https://github.com/MSN1306/OPENCODE-INFINITY-TERMUX.git
 cd OPENCODE-INFINITY-TERMUX
 ```
+
+Or use the ready script:
+
+```bash
+./baixar.sh
+```
+
+> No username or password is required to download.
+> Only the repository owner needs a token to **push** updates.
 
 ### 3. Give permissions to scripts
 

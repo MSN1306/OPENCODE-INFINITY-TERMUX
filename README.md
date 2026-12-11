@@ -26,17 +26,27 @@ Baseado no [OpenCode Infinite (jekooo)](https://gitlab.com/jekooo/opencode-infin
 
 ## 🚀 Instalação rápida no Termux
 
-### 1. Baixe/clone este repositório
+### 1. Baixe/clone este repositório (SEM login, SEM senha)
 
-No Termux:
+O repositorio e **publico**. Qualquer pessoa pode baixar sem cadastro:
 
 ```bash
 pkg update && pkg upgrade -y
 pkg install git curl wget tor privoxy nodejs -y
 
-git clone https://github.com/MSN1306/opencode-infinite-termux.git
-cd opencode-infinite-termux
+git clone https://github.com/MSN1306/OPENCODE-INFINITY-TERMUX.git
+cd OPENCODE-INFINITY-TERMUX
 ```
+
+Ou use o script pronto:
+
+```bash
+./baixar.sh
+```
+
+> Nao e necessario informar usuario ou senha para baixar.
+> Apenas o dono do repositorio precisa de token para **enviar** atualizacoes (push).
+
 ### 2. Instale o OpenCode (CLI)
 
 ```bash

@@ -1,0 +1,69 @@
+================================================================================
+COMANDOS PARA COPIAR E COLAR NO TERMUX
+================================================================================
+Abra o Termux, cole cada bloco abaixo e pressione ENTER.
+
+--------------------------------------------------------------------------------
+BLOCO 1 — Instalar dependências básicas
+--------------------------------------------------------------------------------
+pkg update -y && pkg upgrade -y && pkg install -y git curl wget tor privoxy nodejs openssl
+
+--------------------------------------------------------------------------------
+BLOCO 2 — Clonar o repositório
+--------------------------------------------------------------------------------
+git clone https://github.com/SEU_USUARIO/opencode-infinite-termux.git
+cd opencode-infinite-termux
+
+--------------------------------------------------------------------------------
+BLOCO 3 — Permissão nos scripts
+--------------------------------------------------------------------------------
+chmod +x install-termux.sh setup-termux.sh app/opencode-infinite.sh ctl-infinite.sh
+
+--------------------------------------------------------------------------------
+BLOCO 4 — Instalar OpenCode CLI e dependências
+--------------------------------------------------------------------------------
+./install-termux.sh
+
+--------------------------------------------------------------------------------
+BLOCO 5 — Adaptação automática ao Termux
+--------------------------------------------------------------------------------
+./setup-termux.sh
+
+--------------------------------------------------------------------------------
+BLOCO 6 — Iniciar o OpenCode com rotação de IP (Tor)
+--------------------------------------------------------------------------------
+./ctl-infinite.sh start
+
+--------------------------------------------------------------------------------
+OU USE O LAUNCHER INTERATIVO (primeira vez)
+--------------------------------------------------------------------------------
+./app/opencode-infinite.sh
+# Escolha TOR quando perguntar o egress
+
+--------------------------------------------------------------------------------
+COMANDOS DE CONTROLE (cole um por vez)
+--------------------------------------------------------------------------------
+./ctl-infinite.sh status       # ver IP e status
+./ctl-infinite.sh ip           # ver IP de saída atual
+./ctl-infinite.sh rotate-ip    # trocar IP manualmente
+./ctl-infinite.sh stop         # parar tudo
+./ctl-infinite.sh restart      # reiniciar
+./ctl-infinite.sh monitor start    # monitorar limite e rotacionar IP automaticamente
+./ctl-infinite.sh monitor stop     # parar monitor
+./ctl-infinite.sh watchdog start   # iniciar watchdog
+./ctl-infinite.sh watchdog stop    # parar watchdog
+
+--------------------------------------------------------------------------------
+SE DER ERRO DE "opencode não encontrado"
+--------------------------------------------------------------------------------
+npm install -g @opencode/opencode
+
+--------------------------------------------------------------------------------
+Editar config.env se necessário
+--------------------------------------------------------------------------------
+nano config.env
+# Ajuste OC_REAL com o caminho do opencode: which opencode
+
+--------------------------------------------------------------------------------
+Créditos: DJ M.S.N.
+================================================================================

@@ -2,6 +2,7 @@
 
 Launcher do **OpenCode** adaptado para **Termux (Android)** com rotação de IP automática (WARP / TOR / PROXY / NONE), retomada de chat ao atingir limite de uso e monitor de erros.
 
+**Repositório oficial:** https://github.com/MSN1306/OPENCODE-INFINITY-TERMUX  
 **Créditos:** Desenvolvido e adaptado por **DJ M.S.N.**  
 Baseado no [OpenCode Infinite (jekooo)](https://gitlab.com/jekooo/opencode-infinite), adaptado para rodar no Termux e ser compartilhado como repositório público.
 

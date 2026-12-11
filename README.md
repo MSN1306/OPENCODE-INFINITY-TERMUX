@@ -49,13 +49,20 @@ Ou use o script pronto:
 
 ### 2. Instale o OpenCode (CLI)
 
-```bash
-# Via npm (oficial)
-npm install -g @opencode/cli
+No Termux/Android **não use** `npm install -g @opencode/cli` (não suporta Android — erro `EBADPLATFORM`).
 
-# Ou confirme onde ficou o binário:
-which opencode
+Use o método que funciona no Termux:
+
+```bash
+# Via opencode-bionic (funciona no Android/Termux)
+pkg install -y curl git nodejs-lts
+curl -fsSL https://raw.githubusercontent.com/bd-loser/opencode-bionic/main/repo-setup.sh | bash
+
+# Confirme onde ficou o binário:
+command -v opencode
 ```
+
+Ou pule este passo: o `install-termux.sh` já faz essa instalação automaticamente se o `opencode` não estiver no PATH.
 
 ### 3. Rode o instalador do Termux
 

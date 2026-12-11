@@ -26,7 +26,7 @@ Baseado no [OpenCode Infinite (jekooo)](https://gitlab.com/jekooo/opencode-infin
 
 ## 🚀 Instalação rápida no Termux
 
-### 1. Baixe/clonhe este repositório
+### 1. Baixe/clone este repositório
 
 No Termux:
 
@@ -75,7 +75,7 @@ cp config.env.example config.env
 ./app/opencode-infinite.sh
 ```
 
-No primeiro uso ele pergunta o **egress** (WARP / TOR / PROXY / NONE). Escolha **TOR** para usar rotação via Tor+Privoxy na porta 8118.
+No primeiro uso, ele pergunta o **egress** (WARP / TOR / PROXY / NONE). Escolha **TOR** para usar rotação via Tor+Privoxy na porta 8118.
 
 ---
 
@@ -87,7 +87,7 @@ No primeiro uso ele pergunta o **egress** (WARP / TOR / PROXY / NONE). Escolha *
 ./ctl-infinite.sh start   # inicia Tor + Privoxy + OpenCode com IP do Tor
 ./ctl-infinite.sh stop    # para tudo
 ./ctl-infinite.sh status  # mostra IP atual e se está ativo
-./ctl-infinite.sh rotate  # força rotação de IP + reinicia o OpenCode
+./ctl-infinite.sh rotate-ip  # força rotação de IP + reinicia o OpenCode
 ```
 
 ### app/opencode-infinite.sh (launcher completo)
@@ -106,7 +106,7 @@ O script `setup-termux.sh` adapta o OpenCode Infinite ao seu Termux/OpenCode:
 
 - Detecta o caminho do binário `opencode`
 - Gera o `config.env` a partir do `config.env.example`
-- Ajusta caminhos absolutamente para o Termux (`/data/data/com.termux/...`)
+- Ajusta caminhos absolutos para o Termux (`/data/data/com.termux/...`)
 - Testa se o Tor e o Privoxy estão funcionando
 - Confirma a porta HTTP do Privoxy (8118) usada pelo OpenCode
 

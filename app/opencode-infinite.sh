@@ -1379,6 +1379,11 @@ update_launcher(){ # newest GitLab release only; the file must match SHA256SUMS 
 update_opencode(){ # offers a newer opencode through npm
   local cur latest
   [ -x "$OC_REAL" ] || return 0
+  # No Android/Termux o @opencode/cli nao suporta a plataforma (EBADPLATFORM).
+  # Pular atualizacao automatica via npm para evitar loop de prompts/erros.
+  case "$(uname -s 2>/dev/null)" in
+    Android*) say ok "Opencode no Android: atualizacao via npm desabilitada (nao suportada)."; return 0 ;;
+  esac
   oc_runner
   cur=$("${RUNNER[@]}" --version 2>/dev/null | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | head -n1)
   latest=$(curl -fsS -m 15 "$OC_API_BASE/cli/opencode/" 2>/dev/null | jq -r '.version // empty' 2>/dev/null)

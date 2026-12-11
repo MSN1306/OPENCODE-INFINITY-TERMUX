@@ -75,12 +75,12 @@ cmd_start() {
   # inicia em background com setsid, sem TUI (sem home/main_menu)
   # cd na pasta alvo para que $PWD seja a pasta do OpenCode
   # --preset TOR executa direto o opencode na rota e sai; --quiet evita prompts
-  (
-    cd "$folder"
-    exec setsid bash "$APP_SH" --quiet --preset "$egress" --here --same-ip \
-      >> "$LOG" 2>&1 &
-  )
+  local orig_dir="$PWD"
+  cd "$folder"
+  setsid bash "$APP_SH" --quiet --preset "$egress" --here --same-ip \
+    >> "$LOG" 2>&1 &
   local bgpid=$!
+  cd "$orig_dir" 2>/dev/null || true
   echo $bgpid > "$PIDFILE"
   echo "$folder" > "$FOLDER_FILE"
 

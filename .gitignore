@@ -1,0 +1,55 @@
+# =============================================================================
+# OpenCode Infinite — .gitignore (repositório público)
+# Ignora dados de runtime, logs, segredos e estado do dispositivo.
+# =============================================================================
+
+# Estado/runtime do launcher (não versionar)
+*.pid
+*.lock
+*.flag
+*.last
+*.state
+*.ms
+
+# Logs do launcher e do Tor/Privoxy
+*.log
+
+# Dados do Tor (cache, chaves, consenso — regenerados a cada uso)
+tor/
+!tor/keys/  # chaves podem ser úteis, mas geralmente regeneradas; manter fora por padrão
+# Se quiser ignorar tudo de tor mesmo:
+tor/keys/
+tor/cached-*
+tor/state
+tor/lock
+
+# Arquivos de configuração ativos do dispositivo (usar config.env.example)
+config.env
+last_folder
+
+# PIDs e sessão
+oc.pids
+tor.pid
+privoxy.pid
+session.lock
+
+# Resume
+resume.err
+resume.out
+rotations.log
+watch.stopped
+
+# macOS / Linux
+.DS_Store
+Thumbs.db
+
+# Editores / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Ambiente Termux específico
+/data/
+/storage/

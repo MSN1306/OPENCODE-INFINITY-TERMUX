@@ -1,0 +1,161 @@
+# OpenCode Infinite for Termux / Android
+
+Launcher do **OpenCode** adaptado para **Termux (Android)** com rotação de IP automática (WARP / TOR / PROXY / NONE), retomada de chat ao atingir limite de uso e monitor de erros.
+
+Baseado no [OpenCode Infinite (jekooo)](https://gitlab.com/jekooo/opencode-infinite), adaptado para rodar no Termux e ser compartilhado como repositório público.
+
+---
+
+## 📦 O que está nesta pasta
+
+| Pasta/Arquivo | Função |
+|---|---|
+| `app/opencode-infinite.sh` | Launcher principal (bash). Gerencia egress, rotação, probe, resume e auto-atualização. |
+| `ctl-infinite.sh` | Controle do rotator com IP via Tor/Privoxy (start/stop/status/rotate). |
+| `config.env.example` | Template de configuração. Copie para `config.env` e ajuste ao seu Termux. |
+| `privoxy.conf` | Configuração do Privoxy (ponte HTTP → Tor SOCKS). |
+| `themes/` | Temas do launcher. |
+| `install-termux.sh` | Instalação automática no Termux (dependências + opencode). |
+| `setup-termux.sh` | Adaptação automática do OpenCode Infinite ao Termux/OpenCode. |
+| `.gitignore` | Ignora logs, pids, caches do Tor e estado do dispositivo. |
+| `README.md` | Este arquivo. |
+
+---
+
+## 🚀 Instalação rápida no Termux
+
+### 1. Baixe/clonhe este repositório
+
+No Termux:
+
+```bash
+pkg update && pkg upgrade -y
+pkg install git curl wget tor privoxy nodejs -y
+
+git clone https://github.com/SEU_USUARIO/opencode-infinite-termux.git
+cd opencode-infinite-termux
+```
+
+> Substitua `SEU_USUARIO` pelo seu usuário do GitHub.
+
+### 2. Instale o OpenCode (CLI)
+
+```bash
+# Via npm (oficial)
+npm install -g @opencode/opencode
+
+# Ou confirme onde ficou o binário:
+which opencode
+```
+
+### 3. Rode o instalador do Termux
+
+```bash
+chmod +x install-termux.sh setup-termux.sh
+./install-termux.sh
+```
+
+O script vai:
+- Instalar dependências ausentes (`tor`, `privoxy`, `curl`, `wget`, `nodejs`, etc.)
+- Criar o symlink do `opencode` se necessário
+- Ajustar permissões dos scripts
+
+### 4. Configure o ambiente
+
+```bash
+cp config.env.example config.env
+# Edite config.env e ajuste OC_REAL, OC_LINK, TOR_*, etc. ao seu Termux
+```
+
+### 5. Inicie o launcher
+
+```bash
+./app/opencode-infinite.sh
+```
+
+No primeiro uso ele pergunta o **egress** (WARP / TOR / PROXY / NONE). Escolha **TOR** para usar rotação via Tor+Privoxy na porta 8118.
+
+---
+
+## 🔧 Scripts de controle
+
+### ctl-infinite.sh (rotator com Tor/Privoxy)
+
+```bash
+./ctl-infinite.sh start   # inicia Tor + Privoxy + OpenCode com IP do Tor
+./ctl-infinite.sh stop    # para tudo
+./ctl-infinite.sh status  # mostra IP atual e se está ativo
+./ctl-infinite.sh rotate  # força rotação de IP + reinicia o OpenCode
+```
+
+### app/opencode-infinite.sh (launcher completo)
+
+```bash
+./app/opencode-infinite.sh          # início interativo (pergunta egress)
+./app/opencode-infinite.sh --egress tor   # inicia direto com TOR
+./app/opencode-infinite.sh --help       # opções disponíveis
+```
+
+---
+
+## ⚙️ Adaptação automática (setup-termux.sh)
+
+O script `setup-termux.sh` adapta o OpenCode Infinite ao seu Termux/OpenCode:
+
+- Detecta o caminho do binário `opencode`
+- Gera o `config.env` a partir do `config.env.example`
+- Ajusta caminhos absolutamente para o Termux (`/data/data/com.termux/...`)
+- Testa se o Tor e o Privoxy estão funcionando
+- Confirma a porta HTTP do Privoxy (8118) usada pelo OpenCode
+
+Rode sempre que mudar de dispositivo ou reinstalar o Termux:
+
+```bash
+./setup-termux.sh
+```
+
+---
+
+## 🌐 Como funciona a rotação de IP
+
+1. O launcher inicia o **Tor** (SOCKS 9050) e o **Privoxy** (HTTP 8118).
+2. O OpenCode é iniciado com `HTTP_PROXY/HTTPS_PROXY` apontando para `127.0.0.1:8118`.
+3. Quando o OpenCode atinge um **limite de uso/rate limit**, o launcher detecta no log, pede um novo IP ao Tor (`SIGNAL NEWNYM`) e reinicia o OpenCode com o novo IP.
+4. O chat é retomado automaticamente com a mensagem de `RESUME_MSG` (padrão: `continue`).
+
+Modos de egress:
+- **WARP** — usa Cloudflare WARP (precisa de `warp-cli`)
+- **TOR** — usa Tor + Privoxy local (padrão nesta adaptação)
+- **PROXY** — usa uma lista de proxies HTTP públicos
+- **NONE** — sem rotação, conexão direta
+
+---
+
+## 🛡️ Segurança
+
+⚠️ **Nunca commite** `config.env`, `*.pid`, `*.lock`, `tor/` ou logs. Eles contêm dados do seu dispositivo.
+
+Use sempre o `config.env.example` como base e adicione `config.env` ao `.gitignore` (já incluído).
+
+---
+
+## 🤝 Contribuindo
+
+1. Faça um fork deste repositório
+2. Crie uma branch: `git checkout -b minha-melhoria`
+3. Faça suas mudanças e teste no Termux
+4. Abra um Pull Request
+
+---
+
+## 📄 Licença
+
+Livre para uso e compartilhamento. Mantenha os créditos ao projeto original OpenCode Infinite (jekooo) e ao OpenCode.
+
+---
+
+## 📬 Suporte
+
+- Problemas com Termux → abra uma Issue neste repositório
+- Problemas com o OpenCode → docs oficiais: https://opencode.ai
+- Problemas com rotação de IP → verifique `launcher.log`, `tor.log` e `opencode-monitor.log`

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # install-termux.sh — Instalação automática do OpenCode Infinite no Termux
+# Creditos: Desenvolvido e adaptado por DJ M.S.N.
 # Roda uma vez no Termux (Android). Instala dependências, o OpenCode CLI
 # e prepara o ambiente para o app/opencode-infinite.sh.
 # =============================================================================

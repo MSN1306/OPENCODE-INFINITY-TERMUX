@@ -1,5 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # DJ M.S.N. FREE AI ROTATOR + OPENCODE INFINITE IP ROTATION
+# Creditos: Desenvolvido e adaptado por DJ M.S.N.
 # Integra o rotator DJMSN com a rotação de IP do OpenCode Infinite (Tor/WARP).
 #
 # Como funciona:

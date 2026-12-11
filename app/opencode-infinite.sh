@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # OpenCode Infinite for Linux: the Windows launcher's flow in bash.
+# Creditos: Desenvolvido e adaptado por DJ M.S.N.
 # Egress WARP / TOR / PROXY / NONE, target IP hunt, probe, resume when a limit stops the chat.
 # Needs: bash 4.3+, curl, node + opencode. Optional: warp-cli, tor, privoxy, jq (menus in other languages).
 VERSION="linux-0.4.9"

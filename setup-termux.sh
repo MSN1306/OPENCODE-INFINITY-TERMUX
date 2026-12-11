@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # setup-termux.sh — Adaptação automática do OpenCode Infinite ao Termux + OpenCode
+# Creditos: Desenvolvido e adaptado por DJ M.S.N.
 #
 # Este script adapta o OpenCode Infinite para funcionar no seu Termux:
 #   - Detecta o binário opencode no PATH

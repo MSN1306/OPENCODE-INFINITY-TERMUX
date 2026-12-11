@@ -35,7 +35,7 @@ PASSO 4 — Instalar dependências e OpenCode CLI
 
 Este script instala:
   git curl wget tor privoxy nodejs openssl
-  npm install -g @opencode/opencode   (OpenCode CLI)
+  npm install -g @opencode/cli   (OpenCode CLI)
 
 --------------------------------------------------------------------------------
 PASSO 5 — Adaptação automática ao Termux

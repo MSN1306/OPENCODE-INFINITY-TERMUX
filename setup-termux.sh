@@ -28,7 +28,7 @@ cd "$REPO_DIR"
 OC_REAL="$(command -v opencode 2>/dev/null || echo "")"
 if [ -z "$OC_REAL" ]; then
   echo "${RED}ERRO:${RST} opencode não encontrado no PATH."
-  echo "   Instale primeiro: ./install-termux.sh   ou   npm install -g @opencode/opencode"
+  echo "   Instale primeiro: ./install-termux.sh   ou   npm install -g @opencode/cli"
   exit 1
 fi
 echo "${GRN}✓${RST} OpenCode detectado: $OC_REAL"

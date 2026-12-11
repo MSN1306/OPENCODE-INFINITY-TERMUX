@@ -72,7 +72,7 @@ chmod +x install-termux.sh setup-termux.sh app/opencode-infinite.sh ctl-infinite
 
 This script installs:
 - `git curl wget tor privoxy nodejs openssl`
-- `npm install -g @opencode/opencode` (OpenCode CLI)
+- `npm install -g @opencode/cli` (OpenCode CLI)
 
 ### 5. Automatic adaptation to Termux
 

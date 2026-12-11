@@ -56,7 +56,7 @@ COMANDOS DE CONTROLE (cole um por vez)
 --------------------------------------------------------------------------------
 SE DER ERRO DE "opencode não encontrado"
 --------------------------------------------------------------------------------
-npm install -g @opencode/opencode
+npm install -g @opencode/cli
 
 --------------------------------------------------------------------------------
 Editar config.env se necessário

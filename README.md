@@ -51,7 +51,7 @@ Ou use o script pronto:
 
 ```bash
 # Via npm (oficial)
-npm install -g @opencode/opencode
+npm install -g @opencode/cli
 
 # Ou confirme onde ficou o binário:
 which opencode

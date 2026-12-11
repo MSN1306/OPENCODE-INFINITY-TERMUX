@@ -22,8 +22,8 @@ pkg install -y git curl wget tor privoxy nodejs openssl
 # --- 3. Instalar OpenCode CLI (npm) ---
 echo "[3/6] Instalando OpenCode CLI via npm..."
 if ! command -v opencode >/dev/null 2>&1; then
-  npm install -g @opencode/opencode || {
-    echo "AVISO: npm install falhou. Tente manualmente: npm install -g @opencode/opencode"
+  npm install -g @opencode/cli || {
+    echo "AVISO: npm install falhou. Tente manualmente: npm install -g @opencode/cli"
   }
 else
   echo "   OpenCode já instalado: $(command -v opencode)"
@@ -33,7 +33,7 @@ fi
 OC_REAL="$(command -v opencode 2>/dev/null || echo "")"
 if [ -z "$OC_REAL" ]; then
   echo "ERRO: opencode não encontrado no PATH após instalação."
-  echo "   Instale manualmente: npm install -g @opencode/opencode"
+  echo "   Instale manualmente: npm install -g @opencode/cli"
   exit 1
 fi
 echo "   opencode em: $OC_REAL"

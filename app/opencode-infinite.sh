@@ -3,7 +3,7 @@
 # Creditos: Desenvolvido e adaptado por DJ M.S.N.
 # Egress WARP / TOR / PROXY / NONE, target IP hunt, probe, resume when a limit stops the chat.
 # Needs: bash 4.3+, curl, node + opencode. Optional: warp-cli, tor, privoxy, jq (menus in other languages).
-VERSION="linux-0.4.9"
+VERSION="linux-0.4.10"
 REPO="https://gitlab.com/jekooo/opencode-infinite"
 REPO_RAW="https://gitlab.com/jekooo/opencode-infinite/-/raw/main"
 
@@ -850,6 +850,54 @@ stop_opencode(){
   : > "$OC_PIDS"; return 0
 }
 pid_start(){ local s f; read -r s 2>/dev/null < "/proc/$1/stat" || return 1; read -ra f <<< "${s##*) }"; printf '%s' "${f[19]}"; } # field 22, after "pid (comm) "
+# ---------------------------------------------------------------- /restart style (service only)
+# v0.4.10: the TUI /restart command and `opencode service restart` do the same thing: they restart only the
+# shared background service. The terminal and the open chat stay where they are; the TUI reconnects by itself
+# ("Restarting service… Your session will resume automatically."). Nothing here closes the TUI.
+service_url(){ timeout 20 "${RUNNER[@]}" service status 2>/dev/null | grep -Eo 'https?://[^[:space:]]+' | head -n1; }
+service_healthy(){
+  local u; u=$(service_url) || return 1
+  [ -n "$u" ] || return 1
+  curl -s -m 3 "$u/global/health" >/dev/null 2>&1 || curl -s -m 3 "$u/" >/dev/null 2>&1
+}
+restart_service(){ # 0 = the service answered again. Never kills the TUI, never touches the chats
+  local out="$STATE_DIR/service-restart.out" rc i
+  [ -x "$OC_REAL" ] || { say err 'opencode is not set up. Run "Connect with opencode" first.'; return 1; }
+  oc_runner; export_proxy
+  log "service restart: requested"
+  timeout -k 10 90 "${RUNNER[@]}" service restart >"$out" 2>&1; rc=$?
+  if [ "$rc" != 0 ]; then
+    log "service restart: failed rc=$rc: $(tail -n 2 "$out" 2>/dev/null | tr '\n' ' ' | cut -c1-200)"
+    say err "could not restart the OpenCode service (rc=$rc). See $out"
+    return 1
+  fi
+  for i in $(seq 1 30); do
+    if service_healthy; then log "service restart: ok url=$(service_url)"; return 0; fi
+    sleep 1
+  done
+  log "service restart: no answer after 30 s"
+  say err "the OpenCode service was restarted but did not answer in 30 s. Use /restart in the chat."
+  return 1
+}
+soft_restart(){ # $1 = folder. Limit path: rotate the IP, restart only the service, keep the TUI open
+  local folder=${1:-$PWD} old new rc was_auto=$OPT_AUTO
+  old=$(current_ip)
+  say warn "limit hit: new IP and /restart (the chat stays open)..."
+  OPT_AUTO=1  # the watcher runs while the TUI owns the terminal: never ask a question here
+  if ! egress_new; then OPT_AUTO=$was_auto; say err "no new route after $ROTATE_TRIES_MAX tries."; log 'soft restart: no new route'; return 1; fi
+  OPT_AUTO=$was_auto
+  new=$(current_ip)
+  log "soft restart: ip ${old:-?} -> ${new:-?}"
+  say ok "new route: ${new:-?}"
+  if ! restart_service; then log 'soft restart: service restart failed'; return 1; fi
+  APP_EXE="${APP_EXE:-}"
+  if [ -z "$APP_EXE" ] && [ "$AUTO_ROTATE" = 1 ]; then
+    resume_run "$folder"; rc=$?
+    if [ "$rc" = 2 ] || [ "$rc" = 124 ]; then log 'soft restart: the new IP is limited too'; return 2; fi
+  fi
+  say ok "service restarted; the chat resumes automatically."
+  return 0
+}
 # ---------------------------------------------------------------- desktop mode
 app_find(){ # the desktop app: Desktop app path (OC_APP), the .deb/AppImage install, then the PATH
   local p
@@ -913,8 +961,8 @@ rot_gate(){
   [ "${#keep[@]}" -ge 5 ] && return 1
   keep+=("$now"); printf '%s\n' "${keep[@]}" > "$ROT_LOG"
 }
-watch_log(){ # background: on a limit line, flags LIMIT_FLAG and stops the TUI
-  local start=$1 cur="" pos=0 f size hit
+watch_log(){ # background: on a limit line, rotate the IP and restart only the service (like /restart); the TUI stays open
+  local start=$1 folder=${2:-$PWD} cur="" pos=0 f size hit
   # sizes at start: a log that only grows (the desktop app appends to opencode.log) is read from there, not from its old limit lines
   local -A base; for f in "$DATA_DIR"/log/*.log; do [ -f "$f" ] && base[$f]=$(stat -c%s "$f"); done
   LIMIT_T0=$(date -u -d "@$start" +%Y-%m-%dT%H:%M:%S)  # only log lines stamped after this start count (the log is shared)
@@ -928,14 +976,37 @@ watch_log(){ # background: on a limit line, flags LIMIT_FLAG and stops the TUI
     size=$(stat -c%s "$f")
     if [ "$size" -gt "$pos" ]; then
       limit_hit "$(tail -c +$(( pos + 1 )) "$f")"; hit=$?
-      if [ "$hit" = 2 ]; then  # v0.3.3: rate limit: stop the TUI, run_session asks (the TUI owns the terminal while it runs)
-        date +%s > "$ASK_LAST"; : > "$ASK_FLAG"; stop_opencode; exit 0
+      if [ "$hit" = 2 ]; then  # v0.4.10: rate limit uses the same /restart path. The TUI is never stopped.
+        if [ "$AUTO_ROTATE" != 1 ]; then
+          log "rate limit line seen in $(basename "$f"); AUTO_ROTATE=off, not rotating"
+        else
+          if ! rot_gate; then log 'watcher stopped: 5 rotations in the last 30 minutes'; : > "$STATE_DIR/watch.stopped"; exit 0; fi
+          log "rate limit line seen in $(basename "$f")"
+          soft_restart "$folder" >>"$STATE_DIR/soft-restart.log" 2>&1
+          case $? in
+            0) log 'soft restart: done, TUI kept open';;
+            2) log 'soft restart: new IP also limited; the watcher keeps running';;
+            *) log 'soft restart: failed; the watcher keeps running';;
+          esac
+          size=$(stat -c%s "$f" 2>/dev/null || echo 0)
+        fi
       elif [ "$hit" = 0 ]; then
+        if [ "$AUTO_ROTATE" != 1 ]; then
+          log "limit line seen in $(basename "$f"); AUTO_ROTATE=off, not rotating"
+          pos=$size; continue
+        fi
         # v0.3.3: 5 rotations in 30 minutes is a loop: stop watching, run_session tells the user
         if ! rot_gate; then log 'watcher stopped: 5 rotations in the last 30 minutes'; : > "$STATE_DIR/watch.stopped"; exit 0; fi
-        : > "$LIMIT_FLAG"; log "limit line seen in $(basename "$f")"
-        stop_opencode
-        exit 0
+        log "limit line seen in $(basename "$f")"
+        # v0.4.10: /restart style. Rotate + restart only the shared service; do NOT stop the TUI.
+        # soft.log keeps the progress out of the TUI screen, launcher.log keeps the summary.
+        soft_restart "$folder" >>"$STATE_DIR/soft-restart.log" 2>&1
+        case $? in
+          0) log 'soft restart: done, TUI kept open';;
+          2) log 'soft restart: new IP also limited; the watcher keeps running';;
+          *) log 'soft restart: failed; the watcher keeps running';;
+        esac
+        size=$(stat -c%s "$f" 2>/dev/null || echo 0)
       fi
       pos=$size
     fi
@@ -1012,7 +1083,7 @@ run_session_inner(){ # run_session_inner <folder> [opencode args...]
     start=$(date +%s); wpid=""
     [ -n "$cont" ] && [ -z "$APP_EXE" ] && log_resume "${RUNNER[*]} -c" "$@"  # v0.3.3
     rm -f "$STATE_DIR/watch.stopped"
-    if [ "$WATCH" = 1 ]; then watch_log "$start" & wpid=$!; WPID=$wpid; fi
+    if [ "$WATCH" = 1 ]; then watch_log "$start" "$folder" & wpid=$!; WPID=$wpid; fi
     if [ -n "$APP_EXE" ]; then app_run "$folder" "$APP_EXE"; rc=$?
     # v0.3.3: exec keeps the PID, saved so stop_opencode kills only this one
     else ( cd "$folder" && echo $BASHPID > "$OC_PIDS" && exec "${RUNNER[@]}" ${cont:+-c} "$@" ); rc=$?; fi
@@ -1481,6 +1552,7 @@ OpenCode Infinite $VERSION
 
   opencodeinf                        the menu
   opencodeinf --auto                 last folder, fastest installed route, new IP, fresh chat. No questions
+  opencodeinf --restart              /restart style: restarts only the OpenCode service, chats stay open
   opencodeinf --install              write the commands and exit
   opencodeinf --preset NAME          OpenCode on WARP, TOR or PROXY in this folder (NAME = warp, tor, proxy)
   opencodeinf --warp|--tor|--proxy   same as --preset NAME --here --same-ip --quiet
@@ -1606,6 +1678,7 @@ home(){
     item "$(tx 'Status')" '' 'Which routes are installed, and the last measured time of each. Enter on a missing one installs it.'; acts+=(status_menu)
     if [ "$SETUP_DONE" = 1 ]; then
       item "$(tx 'Renew session')" '' 'Use it when the limit is hit or the login expired: backs up auth.json in the launcher state folder, clears tokens, gets a new IP.'; acts+=(renew_session)
+      item "$(tx 'Restart service (/restart)')" '' 'Restart only the shared OpenCode background service, like /restart in the chat. Nothing is closed and the chats resume where they were.'; acts+=(restart_service)
     else
       item "$(tx 'Connect with opencode')" 'Not configured' 'Guided setup: installs what is missing, then WARP, Tor, a proxy list or direct. Creates opencode, opencodeinf and opencodeoc.' '' warn; acts+=(connect_setup)
     fi
@@ -1640,12 +1713,13 @@ trap 'exit 130' INT TERM
 
 # ---------------------------------------------------------------- entry (OCI_NO_MAIN=1 loads the functions only, for tests)
 if [ -z "${OCI_NO_MAIN:-}" ]; then
-  OPT_HELP=0; OPT_INSTALL=0; OPT_AUTO=0; OPT_QUIET=0; OPT_HERE=0; OPT_SAMEIP=0; NEWIP=0; RUN=0; PRESET=""; RUN_ARGS=()
+  OPT_HELP=0; OPT_INSTALL=0; OPT_AUTO=0; OPT_QUIET=0; OPT_HERE=0; OPT_SAMEIP=0; NEWIP=0; RUN=0; OPT_RESTART=0; PRESET=""; RUN_ARGS=()
   while [ $# -gt 0 ]; do
     case $1 in
       -h|--help) OPT_HELP=1;;
       --install) OPT_INSTALL=1;;
       --auto) OPT_AUTO=1;;
+      --restart) OPT_RESTART=1;;
       --run) RUN=1; shift; RUN_ARGS+=("$@"); break;;   # the rest goes to opencode
       --preset) PRESET=${2:-}; shift;;
       --warp) PRESET=WARP; OPT_SAMEIP=1;;
@@ -1669,6 +1743,11 @@ if [ -z "${OCI_NO_MAIN:-}" ]; then
   shopt -s checkwinsize
   SEL=0; MRES=0; QUIT=0; ROUTE_READY=0
   if [ "$OPT_INSTALL" = 1 ]; then commands_install quiet; exit $?; fi
+  if [ "$OPT_RESTART" = 1 ]; then  # like /restart: only the shared service restarts, the TUI and the chats stay
+    [ "$SETUP_DONE" = 1 ] || { say err 'Connect with opencode first.'; exit 1; }
+    egress_up || say warn "the $EGRESS route did not come up; restarting the service anyway."
+    restart_service; exit $?
+  fi
   if [ "$OPT_AUTO" = 1 ]; then auto_run; exit $?; fi
   if [ -n "$PRESET" ]; then preset_run "$PRESET" "${RUN_ARGS[@]}"; exit $?; fi
   if [ "$RUN" = 1 ]; then ensure_deps; OC_MODE_DEFAULT=CLI; if [ "$NEWIP" = 1 ]; then egress_new || { say err 'no new route.'; exit 1; }; ROUTE_READY=1; fi; run_session "$PWD" "${RUN_ARGS[@]}"; exit $?; fi  # the opencode command takes CLI arguments: always the CLI

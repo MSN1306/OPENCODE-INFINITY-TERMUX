@@ -36,6 +36,12 @@ opencodeinf --auto
 --auto uses the system connection (VPN included), no Tor/proxy.
 TOR is for manual testing only and usually gets 429 from the free gateway.
 
+CYCLE WHEN THE QUOTA HITS:
+  VPN on + quota/limit -> turn the VPN off and continue on the direct connection.
+  Quota again on direct -> turn the VPN back on (another server/country).
+  Again -> toggle again. Do not use Tor for this.
+  If the chat does not resume: /restart in the TUI or close and run opencodeinf --auto.
+
 --------------------------------------------------------------------------------
 ALTERNATIVE — Manual install
 --------------------------------------------------------------------------------

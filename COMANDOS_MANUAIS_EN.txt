@@ -61,6 +61,13 @@ STEP 6 — Turn on the VPN and start
 TOR is for manual testing only: Tor exits usually get 429 from the OpenCode
 free gateway.
 
+CYCLE WHEN THE QUOTA HITS:
+  - VPN on + quota/limit: turn the VPN off and continue on the direct connection.
+  - Quota hit again on direct: turn the VPN back on (another server/country).
+  - Again: toggle again. Do not use Tor for this.
+  - If the chat does not resume: use /restart in the TUI (service only) or reopen
+    with opencodeinf --auto.
+
 --------------------------------------------------------------------------------
 MANUAL INSTALL WITHOUT THE RESTORE SCRIPT
 --------------------------------------------------------------------------------

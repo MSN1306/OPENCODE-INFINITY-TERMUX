@@ -36,6 +36,12 @@ opencodeinf --auto
 O --auto usa a conexão do sistema (VPN incluída), sem Tor/proxy.
 TOR é só para teste manual e costuma receber 429 do gateway free.
 
+CICLO AO BATER A COTA:
+  VPN ligada + cota/limite -> desligue a VPN e continue na conexão direta.
+  Cota de novo na direta -> ligue a VPN outra vez (outro servidor/país).
+  Repetiu -> alterne novamente. Não use Tor para isso.
+  Se o chat não retomar: /restart na TUI ou feche e rode opencodeinf --auto.
+
 --------------------------------------------------------------------------------
 ALTERNATIVA — Instalação manual
 --------------------------------------------------------------------------------

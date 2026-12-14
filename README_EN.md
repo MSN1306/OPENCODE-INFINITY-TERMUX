@@ -23,6 +23,14 @@ This is the **Termux (Android)** adaptation of [OpenCode Infinite](https://gitla
 >
 > **VPN used in testing:** [VPN - Super Unlimited Proxy](https://play.google.com/store/apps/details?id=com.free.vpn.super.hotspot.open) (VPN Super Inc, package `com.free.vpn.super.hotspot.open`). Install it from Google Play; the APK is not redistributed in this repository for licensing and security reasons.
 
+> ### 🔁 When the quota/limit hits: toggle the VPN
+>
+> 1. **VPN on + quota/limit/429** → **turn the VPN off** and continue on the direct connection. Since `--auto` uses `NONE`, new traffic already uses the direct IP.
+> 2. **Quota hit again on the direct connection** → **turn the VPN back on** (preferably another server/country) and continue.
+> 3. Repeat the cycle. Do not use Tor for this: Tor exits get `429`.
+>
+> If the chat does not resume by itself after switching the VPN, use `/restart` in the TUI (restarts only the service, without closing the screen) or close it and run `opencodeinf --auto` again.
+
 ---
 
 ## Repository contents
@@ -120,6 +128,20 @@ The OpenCode free gateway returns `429 FreeUsageLimitError` for Tor exit IPs (th
 
 - 18:29 test: Tor rotation → 429; direct fallback → 429 at that moment (burst limit); two minutes later the same model answered `ok` directly.
 - Use TOR for manual tests only: menu → Connection → **TOR**, or `opencodeinf --tor`.
+
+### When the quota hits: toggle the VPN
+
+The free quota may come back when the exit IP changes. The practical cycle is:
+
+| Situation | Action |
+|---|---|
+| VPN on and a quota/limit/429 appeared | **Turn the VPN off** and continue on the direct connection. |
+| The quota hit again on the direct connection | **Turn the VPN back on** (preferably another server/country) and continue. |
+| It happened again | Toggle again. Do not use Tor for this. |
+
+`--auto` uses `NONE`, meaning it follows the system connection: turning the VPN on/off changes the IP without picking a route in the menu. If the service stays stuck on the old connection, use `/restart` in the TUI (restarts only the service) or reopen with `opencodeinf --auto`.
+
+> This is a workaround: the quota belongs to the account. Changing the IP may unlock the next usage window, but it does not increase the limit.
 
 ---
 

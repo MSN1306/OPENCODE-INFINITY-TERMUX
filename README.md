@@ -23,6 +23,14 @@ Este repositório é a adaptação para **Termux (Android)** do [OpenCode Infini
 >
 > **VPN usada nos testes:** [VPN - Super Unlimited Proxy](https://play.google.com/store/apps/details?id=com.free.vpn.super.hotspot.open) (VPN Super Inc, pacote `com.free.vpn.super.hotspot.open`). Instale pela Play Store; o APK não é redistribuído neste repositório por licença e segurança.
 
+> ### 🔁 Quando bater a cota/limite: alterne a VPN
+>
+> 1. **VPN ligada + cota/limite/429** → **desligue a VPN** e continue na conexão direta. Como o `--auto` usa `NONE`, o tráfego novo já sai pelo IP direto.
+> 2. **Bateu a cota de novo na conexão direta** → **ligue a VPN outra vez** (de preferência em outro servidor/país) e continue.
+> 3. Repita o ciclo. Não use Tor para isso: os exits do Tor recebem `429`.
+>
+> Se o chat não retomar sozinho depois de trocar a VPN, use `/restart` na TUI (reinicia só o serviço, sem fechar a tela) ou feche e rode `opencodeinf --auto` de novo.
+
 ---
 
 ## O que está neste repositório
@@ -120,6 +128,20 @@ O gateway free do OpenCode responde `429 FreeUsageLimitError` para IPs de saída
 
 - Teste das 18:29: rotação Tor → 429; fallback direto → 429 naquele instante (rajada); dois minutos depois o mesmo modelo direto respondeu `ok`.
 - Use TOR apenas para testes manuais: menu → Connection → **TOR**, ou `opencodeinf --tor`.
+
+### Quando bater a cota: alterne a VPN
+
+A cota free pode voltar ao trocar o IP de saída. O ciclo prático é:
+
+| Situação | Ação |
+|---|---|
+| VPN ligada e apareceu cota/limite/429 | **Desligue a VPN** e continue na conexão direta. |
+| A cota bateu de novo na conexão direta | **Ligue a VPN outra vez** (de preferência outro servidor/país) e continue. |
+| Repetiu | Alterne novamente. Não use Tor para isso. |
+
+O `--auto` usa `NONE`, ou seja, segue a conexão do sistema: ligar/desligar a VPN muda o IP sem precisar escolher rota no menu. Se o serviço ficar preso na conexão antiga, use `/restart` na TUI (reinicia só o serviço) ou reabra com `opencodeinf --auto`.
+
+> Isso é um paliativo: a cota é da conta. Alternar o IP pode liberar a próxima janela de uso, mas não aumenta o limite.
 
 ---
 

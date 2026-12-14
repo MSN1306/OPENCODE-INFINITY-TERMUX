@@ -28,6 +28,8 @@ syntax-checks them, and fixes OC_REAL/shortcuts.
 BLOCK 4 — Turn on the VPN and start
 --------------------------------------------------------------------------------
 Turn on a VPN app on your phone before continuing.
+VPN used in testing: VPN - Super Unlimited Proxy
+https://play.google.com/store/apps/details?id=com.free.vpn.super.hotspot.open
 
 opencodeinf --auto
 

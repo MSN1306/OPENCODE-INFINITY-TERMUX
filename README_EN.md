@@ -20,6 +20,8 @@ This is the **Termux (Android)** adaptation of [OpenCode Infinite](https://gitla
 > ```
 >
 > `--auto` respects `OC_EGRESS_DEFAULT=NONE` and uses the system connection — **VPN included**, no Tor, no proxy. This is the path that works: Tor exits get `429 FreeUsageLimitError` from the free gateway, while VPN/direct responds normally. No need to pick a route in the menu or restart the service.
+>
+> **VPN used in testing:** [VPN - Super Unlimited Proxy](https://play.google.com/store/apps/details?id=com.free.vpn.super.hotspot.open) (VPN Super Inc, package `com.free.vpn.super.hotspot.open`). Install it from Google Play; the APK is not redistributed in this repository for licensing and security reasons.
 
 ---
 

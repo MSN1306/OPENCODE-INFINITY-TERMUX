@@ -52,6 +52,9 @@ PASSO 6 — Ligar a VPN e abrir
 --------------------------------------------------------------------------------
   Ligue um aplicativo de VPN no celular.
 
+  VPN usada nos testes: VPN - Super Unlimited Proxy
+  https://play.google.com/store/apps/details?id=com.free.vpn.super.hotspot.open
+
   opencodeinf --auto
 
 O --auto usa a conexão do sistema (VPN incluída), sem Tor/proxy.

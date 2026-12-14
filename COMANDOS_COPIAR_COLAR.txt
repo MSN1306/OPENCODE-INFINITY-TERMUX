@@ -28,6 +28,8 @@ confere a sintaxe e ajusta o OC_REAL/atalhos.
 BLOCO 4 — Ligar a VPN e abrir
 --------------------------------------------------------------------------------
 Ligue um aplicativo de VPN no celular antes de continuar.
+VPN usada nos testes: VPN - Super Unlimited Proxy
+https://play.google.com/store/apps/details?id=com.free.vpn.super.hotspot.open
 
 opencodeinf --auto
 

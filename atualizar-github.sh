@@ -6,7 +6,7 @@
 
 set -euo pipefail
 
-REPO="/storage/emulated/0/OPENCODE INFINITY TERMUX BY DJ M.S.N/OPENCODE INFINITY TERMUX"
+REPO="$(cd "$(dirname "$0")" && pwd -P)"
 
 cd "$REPO" || {
   echo "ERRO: Nao foi possivel acessar a pasta do repositorio."

@@ -16,8 +16,8 @@ echo "[1/6] Atualizando pacotes do Termux..."
 pkg update -y && pkg upgrade -y
 
 # --- 2. Instalar dependências ---
-echo "[2/6] Instalando dependências (git curl wget tor privoxy nodejs)..."
-pkg install -y git curl wget tor privoxy nodejs openssl
+echo "[2/6] Instalando dependências (git curl wget jq xdg-user-dirs tor privoxy nodejs)..."
+pkg install -y git curl wget jq xdg-user-dirs tor privoxy nodejs openssl
 
 # --- 3. OpenCode CLI (já instalado no Termux; npm @opencode/cli não suporta Android) ---
 echo "[3/6] Verificando OpenCode CLI..."
@@ -44,7 +44,8 @@ fi
 OC_REAL="$(command -v opencode 2>/dev/null || echo "")"
 if [ -z "$OC_REAL" ]; then
   echo "ERRO: opencode não encontrado no PATH após instalação."
-  echo "   Instale manualmente: npm install -g @opencode/cli"
+  echo "   Instale manualmente pelo opencode-bionic:"
+  echo "   curl -fsSL https://raw.githubusercontent.com/bd-loser/opencode-bionic/main/repo-setup.sh | bash"
   exit 1
 fi
 echo "   opencode em: $OC_REAL"

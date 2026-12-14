@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+exec bash "/data/data/com.termux/files/home/.config/opencode-infinite/app/opencode-infinite.sh" --preset proxy --here --same-ip --quiet -- "$@"

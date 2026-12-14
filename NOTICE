@@ -1,0 +1,47 @@
+OpenCode Infinite — Termux/BECAP backup (backup-correcao-2026_12_13)
+====================================================================
+
+Este repositório é um fork não oficial, adaptado para Termux (Android), do
+launcher "OpenCode Infinite" e contém correções locais documentadas no README.
+
+Projeto original
+----------------
+OpenCode Infinite
+Autor: jeko1107 (jeko)
+Repositório: https://gitlab.com/jekooo/opencode-infinite
+Licença: GNU General Public License v3.0 ou posterior (GPL-3.0-or-later)
+Copyright (C) 2026 jeko1107
+
+Adaptações e scripts de integração
+----------------------------------
+"DJ M.S.N. FREE AI ROTATOR + OPENCODE INFINITE IP ROTATION" e o launcher
+adaptado para Termux: créditos a DJ M.S.N., conforme os cabeçalhos dos
+scripts originais (ctl-infinite.sh, opencode-infinite-bg.sh,
+instalar-opencode-infinite.sh).
+
+Modificações deste fork
+-----------------------
+- Data das modificações: 12 e 13 de dezembro de 2026.
+- Correções de mecânica do launcher (soft_restart via /restart, --install
+  idempotente, ensure_service_route, respeito a OC_EGRESS_DEFAULT=NONE,
+  fallback direto), conforme descrito no README.md.
+- Script de restauração para Termux (restaurar-becap.sh), instalação de
+  dependências via pkg e atalhos em ~/.local/bin.
+- Remoção do rotator legado e do monitor externo que reiniciava o serviço.
+
+Aviso GPL
+---------
+Este programa é software livre: você pode redistribuí-lo e/ou modificá-lo
+sob os termos da GNU General Public License, versão 3 ou posterior, conforme
+publicada pela Free Software Foundation. Veja o arquivo LICENSE.
+
+As partes originalmente criadas por DJ M.S.N. e publicadas sob MIT continuam
+com o aviso MIT preservado em LICENSE-MIT; o conjunto combinado é distribuído
+sob GPL-3.0-or-later.
+
+Este programa é distribuído na esperança de ser útil, mas SEM NENHUMA
+GARANTIA, sem sequer a garantia implícita de COMERCIALIZAÇÃO ou ADEQUAÇÃO A
+UM PROPÓSITO ESPECÍFICO. Veja a GNU General Public License para mais detalhes.
+
+Este é um fork independente e não é afiliado, endossado ou suportado pelos
+autores originais.

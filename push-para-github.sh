@@ -6,7 +6,7 @@
 
 set -euo pipefail
 
-REPO_DIR="/storage/emulated/0/OPENCODE INFINITY TERMUX BY DJ M.S.N/OPENCODE INFINITY TERMUX"
+REPO_DIR="$(cd "$(dirname "$0")" && pwd -P)"
 REMOTE_URL="https://github.com/MSN1306/OPENCODE-INFINITY-TERMUX.git"
 
 echo "============================================================"

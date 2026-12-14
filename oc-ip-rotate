@@ -1,0 +1,228 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# oc-ip-rotate — troca de IP de saída via Tor (versão segura)
+#
+# IMPORTANTE:
+#   - NUNCA reinicia o serviço do OpenCode e nunca mata a TUI.
+#   - NÃO inicia sozinho: só roda quando você chamar.
+#   - Testado em 2026-12-13: os exits do Tor recebem 429 "free-limit" do
+#     gateway free do OpenCode, então girar IP não libera os modelos free.
+#     O mesmo modelo direto funciona. Use direto, troque de modelo free ou
+#     espere o reset da cota.
+#
+# Uso:
+#   oc-ip-rotate up              garante Tor (9050) + Privoxy (8118)
+#   oc-ip-rotate rotate          pede novo IP ao Tor (NEWNYM)
+#   oc-ip-rotate ip              mostra o IP de saída atual
+#   oc-ip-rotate status          estado do Tor/Privoxy/monitor
+#   oc-ip-rotate monitor start   vigia o log do OpenCode e só troca o IP
+#   oc-ip-rotate monitor stop    para o monitor
+#   oc-ip-rotate logs            últimas linhas do log do monitor
+
+set -u
+
+DIR="$HOME/.local/share/oc-ip-rotate"
+LOG_DIR="$DIR/logs"
+MONITOR_LOG="$LOG_DIR/oc-ip-rotate.log"
+MONITOR_PID="$DIR/monitor.pid"
+LAST_ROTATE="$DIR/last-rotate"
+TOR_DATA_DIR="$HOME/.config/opencode-infinite/tor"
+TOR_LOG="$HOME/.config/opencode-infinite/tor.log"
+TOR_PIDFILE="$HOME/.config/opencode-infinite/tor.pid"
+PRIVOXY_CONF="$HOME/.config/opencode-infinite/privoxy.conf"
+TOR_SOCKS_PORT=9050
+TOR_CONTROL_PORT=9051
+PROXY_PORT=8118
+CHECK_INTERVAL=3
+MIN_SECONDS_BETWEEN_ROTATIONS=60
+
+# Só padrões que realmente indicam bloqueio por IP. "usage limit"/"free usage"
+# ficam de fora de propósito: são limite de conta, não adianta trocar IP.
+LIMIT_PATTERN='status(Code)?[=: ]*429|HTTP 429|too many requests|rate.?limit|rate_limit_exceeded|quota (exceeded|exhausted)|insufficient credits|payment required|ip (is )?blocked|blocked ip'
+
+mkdir -p "$LOG_DIR"
+
+say() { echo "$(date '+%Y-%m-%d %H:%M:%S') $*" >> "$MONITOR_LOG"; }
+
+# ---------------------------------------------------------------- Tor / Privoxy
+
+tor_up() { pgrep -x tor >/dev/null 2>&1; }
+privoxy_up() { pgrep -x privoxy >/dev/null 2>&1; }
+
+start_tor() {
+  tor_up && return 0
+  echo "iniciando tor..."
+  mkdir -p "$TOR_DATA_DIR"
+  tor --SocksPort "127.0.0.1:$TOR_SOCKS_PORT" \
+      --ControlPort "127.0.0.1:$TOR_CONTROL_PORT" \
+      --HashedControlPassword "" \
+      --DataDirectory "$TOR_DATA_DIR" \
+      --Log "notice file $TOR_LOG" \
+      --pidfile "$TOR_PIDFILE" \
+      --runasdaemon 1 >/dev/null 2>&1 &
+  local i
+  for i in $(seq 1 30); do tor_up && return 0; sleep 0.5; done
+  echo "AVISO: tor não subiu (veja $TOR_LOG)"
+  return 1
+}
+
+start_privoxy() {
+  privoxy_up && return 0
+  echo "iniciando privoxy..."
+  mkdir -p "$(dirname "$PRIVOXY_CONF")"
+  cat > "$PRIVOXY_CONF" <<EOF
+listen-address 127.0.0.1:$PROXY_PORT
+forward-socks5t / 127.0.0.1:$TOR_SOCKS_PORT .
+EOF
+  privoxy --no-daemon --pidfile "$HOME/.config/opencode-infinite/privoxy.pid" \
+    "$PRIVOXY_CONF" >/dev/null 2>&1 &
+  local i
+  for i in $(seq 1 15); do privoxy_up && return 0; sleep 0.5; done
+  echo "AVISO: privoxy não subiu"
+  return 1
+}
+
+up() { start_tor && start_privoxy; }
+
+current_ip() {
+  curl -s -m 10 -x "http://127.0.0.1:$PROXY_PORT" https://api.ipify.org 2>/dev/null || echo "?"
+}
+
+# ---------------------------------------------------------------- rotação
+
+rotate_ip() {
+  up || return 1
+  local old new i cmd
+  old=$(current_ip)
+  echo "IP atual: $old"
+
+  echo "solicitando novo IP ao Tor (NEWNYM)..."
+  if command -v ncat >/dev/null 2>&1 || command -v nc >/dev/null 2>&1; then
+    cmd="$(command -v ncat || command -v nc)"
+    printf 'AUTHENTICATE ""\r\nSIGNAL NEWNYM\r\nQUIT\r\n' | $cmd -q 2 127.0.0.1 $TOR_CONTROL_PORT >/dev/null 2>&1 || true
+  fi
+
+  for i in $(seq 1 8); do
+    sleep 2
+    new=$(current_ip)
+    if [ -n "$new" ] && [ "$new" != "?" ] && [ "$new" != "$old" ]; then
+      date +%s > "$LAST_ROTATE"
+      echo "novo IP: $new"
+      return 0
+    fi
+  done
+
+  echo "o NEWNYM não trocou o IP; reiniciando apenas o Tor (OpenCode não é tocado)..."
+  pkill -x tor 2>/dev/null || true
+  sleep 2
+  rm -f "$TOR_PIDFILE"
+  start_tor || return 1
+  sleep 6
+  new=$(current_ip)
+  date +%s > "$LAST_ROTATE"
+  echo "novo IP: $new"
+}
+
+# ---------------------------------------------------------------- monitor
+
+monitor_running() {
+  [ -s "$MONITOR_PID" ] && kill -0 "$(cat "$MONITOR_PID" 2>/dev/null)" 2>/dev/null
+}
+
+monitor_loop() {
+  say "monitor iniciado (rotação de IP sem reiniciar o OpenCode)"
+  local -A pos=()
+  local f size new
+  for f in "$HOME"/.local/share/opencode/log/*.log; do
+    [ -f "$f" ] && pos[$f]=$(stat -c%s "$f" 2>/dev/null || echo 0)
+  done
+
+  while sleep "$CHECK_INTERVAL"; do
+    for f in "$HOME"/.local/share/opencode/log/*.log; do
+      [ -f "$f" ] || continue
+      size=$(stat -c%s "$f" 2>/dev/null || echo 0)
+      [ "$size" -lt "${pos[$f]:-0}" ] && pos[$f]=0
+      if [ "$size" -gt "${pos[$f]:-0}" ]; then
+        new=$(tail -c +$(( ${pos[$f]:-0} + 1 )) "$f" 2>/dev/null || true)
+        pos[$f]=$size
+        if printf '%s' "$new" | grep -Eqi "$LIMIT_PATTERN"; then
+          local last=0 now
+          [ -f "$LAST_ROTATE" ] && last=$(cat "$LAST_ROTATE" 2>/dev/null || echo 0)
+          now=$(date +%s)
+          if [ $(( now - last )) -ge "$MIN_SECONDS_BETWEEN_ROTATIONS" ]; then
+            say "limite/bloqueio por IP em $(basename "$f") — trocando IP (sem reiniciar nada)"
+            rotate_ip >> "$MONITOR_LOG" 2>&1
+          else
+            say "limite detectado, mas última rotação foi há $(( now - last ))s (cooldown ${MIN_SECONDS_BETWEEN_ROTATIONS}s)"
+          fi
+        fi
+      fi
+    done
+  done
+}
+
+monitor_start() {
+  if monitor_running; then
+    echo "monitor já rodando (pid $(cat "$MONITOR_PID"))"
+    return 0
+  fi
+  setsid bash "$0" --monitor-inner >> "$MONITOR_LOG" 2>&1 &
+  echo $! > "$MONITOR_PID"
+  echo "monitor iniciado (pid $!) — log: $MONITOR_LOG"
+}
+
+monitor_stop() {
+  if monitor_running; then
+    kill "$(cat "$MONITOR_PID")" 2>/dev/null || true
+  fi
+  # mata monitor de versões antigas, se houver
+  pkill -f 'oc-ip-rotate --monitor-inner' 2>/dev/null || true
+  rm -f "$MONITOR_PID"
+  echo "monitor parado"
+}
+
+# ---------------------------------------------------------------- status
+
+status() {
+  echo "=== oc-ip-rotate (modo seguro) ==="
+  tor_up    && echo "Tor:     ATIVO (socks 9050, control 9051)" || echo "Tor:     PARADO"
+  privoxy_up && echo "Privoxy: ATIVO (http 8118)"                  || echo "Privoxy: PARADO"
+  monitor_running && echo "Monitor: ATIVO (pid $(cat "$MONITOR_PID"))" || echo "Monitor: PARADO"
+  echo "IP via Tor: $(current_ip)"
+  echo "IP direto:  $(curl --noproxy '*' -s -m 10 https://api.ipify.org 2>/dev/null || echo '?')"
+}
+
+# ---------------------------------------------------------------- main
+
+if [ "${1:-}" = "--monitor-inner" ]; then
+  monitor_loop
+  exit 0
+fi
+
+case "${1:-}" in
+  up)      up ;;
+  rotate)  rotate_ip ;;
+  ip)      current_ip ;;
+  status)  status ;;
+  start)   up; echo "(Tor/Privoxy prontos; monitor NÃO é iniciado automaticamente)" ;;
+  stop)    monitor_stop ;;
+  restart) monitor_stop; sleep 1; up; echo "Tor/Privoxy reiniciados (OpenCode intacto)" ;;
+  logs)    tail -30 "$MONITOR_LOG" 2>/dev/null || echo "Sem log ainda" ;;
+  monitor)
+    case "${2:-}" in
+      start) monitor_start ;;
+      stop)  monitor_stop ;;
+      *)     echo "Uso: $0 monitor {start|stop}" ;;
+    esac ;;
+  *)
+    echo "Uso: $0 {up|rotate|ip|status|monitor|logs|start|stop|restart}"
+    echo ""
+    echo "  up       garante Tor + Privoxy"
+    echo "  rotate   novo IP via Tor (não reinicia o OpenCode)"
+    echo "  ip       IP de saída atual"
+    echo "  status   estado geral"
+    echo "  monitor  {start|stop} vigia o log e só troca o IP"
+    echo "  logs     log do monitor"
+    echo "  start    só sobe Tor/Privoxy (sem monitor)"
+    echo "  stop     para o monitor"
+    ;;
+esac

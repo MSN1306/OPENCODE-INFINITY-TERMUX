@@ -1,94 +1,110 @@
 ================================================================================
-COMANDOS PARA INSTALAÇÃO MANUAL — OpenCode Infinite no Termux
+OPENCODE INFINITE — INSTALAÇÃO MANUAL NO TERMUX
+Repositório: https://github.com/MSN1306/OPENCODE-INFINITY-TERMUX
+Créditos: DJ M.S.N. + projeto original OpenCode Infinite (jeko1107, GPLv3)
 ================================================================================
-Repositório: /storage/emulated/0/OPENCODE INFINITY TERMUX BY DJ M.S.N/OPENCODE INFINITY TERMUX
-Créditos: DJ M.S.N.
 
+PASSO 1 — Instalar o Termux
 --------------------------------------------------------------------------------
-PASSO 1 — Instalar o Termux (se ainda não tiver)
---------------------------------------------------------------------------------
-Use o APK oficial que está na pasta raiz deste diretório:
+Use o APK oficial (F-Droid ou GitHub do Termux). Evite a versão da Play Store,
+que é antiga e não instala os pacotes atuais.
 
-  /storage/emulated/0/OPENCODE INFINITY TERMUX BY DJ M.S.N/
-
-Arquivo: termux-app_v0.118.3_arm64-v8a.apk (v0.118.3, arm64-v8a, ~33,5 MB)
-
-Após instalar o Termux, abri-lo e executar:
+Abra o Termux e permita o acesso à memória (opcional, só para acessar /storage):
   termux-setup-storage
 
+PASSO 2 — Dependências
 --------------------------------------------------------------------------------
-PASSO 2 — Entrar na pasta do repositório
---------------------------------------------------------------------------------
-No Termux, execute:
+  pkg update -y && pkg upgrade -y
+  pkg install -y git curl jq xdg-user-dirs tor privoxy
 
-  cd "/storage/emulated/0/OPENCODE INFINITY TERMUX BY DJ M.S.N/OPENCODE INFINITY TERMUX"
+tor e privoxy só são necessários para a rota TOR. Para uso direto/VPN, pode
+instalar depois.
+
+PASSO 3 — Baixar o repositório
+--------------------------------------------------------------------------------
+  git clone https://github.com/MSN1306/OPENCODE-INFINITY-TERMUX.git
+  cd OPENCODE-INFINITY-TERMUX
+
+PASSO 4 — Instalar o OpenCode
+--------------------------------------------------------------------------------
+No Termux NÃO use "npm install -g @opencode/cli" (erro EBADPLATFORM).
+Use o opencode-bionic:
+
+  pkg install -y curl git nodejs-lts
+  curl -fsSL https://raw.githubusercontent.com/bd-loser/opencode-bionic/main/repo-setup.sh | bash
+  command -v opencode
+
+O ./install-termux.sh também tenta fazer isso automaticamente.
+
+PASSO 5 — Restaurar o ambiente (recomendado)
+--------------------------------------------------------------------------------
+  bash restaurar-becap.sh
+
+O script:
+  - valida os checksums (MD5SUMS.txt);
+  - instala dependências que faltarem via pkg;
+  - guarda o estado atual em ~/opencode-rotator-backups/restore-<data>/;
+  - copia o launcher, config.env, .bashrc, .bash_profile, atalhos e privoxy.conf;
+  - valida a sintaxe e roda "opencodeinf --install";
+  - mostra o status.
+
+PASSO 6 — Abrir
+--------------------------------------------------------------------------------
+  opencodeinf
+
+Na primeira abertura, escolha NONE (direto/VPN) para uso normal.
+TOR só serve para teste manual: os exits do Tor costumam receber 429 do
+gateway free do OpenCode.
 
 --------------------------------------------------------------------------------
-PASSO 3 — Dar permissão aos scripts
+INSTALAÇÃO MANUAL SEM O RESTAURAR
 --------------------------------------------------------------------------------
-  chmod +x install-termux.sh setup-termux.sh app/opencode-infinite.sh ctl-infinite.sh
-
---------------------------------------------------------------------------------
-PASSO 4 — Instalar dependências e OpenCode CLI
---------------------------------------------------------------------------------
+  chmod +x install-termux.sh setup-termux.sh app/opencode-infinite.sh
   ./install-termux.sh
-
-Este script instala:
-  git curl wget tor privoxy nodejs openssl
-  npm install -g @opencode/cli   (OpenCode CLI)
-
---------------------------------------------------------------------------------
-PASSO 5 — Adaptação automática ao Termux
---------------------------------------------------------------------------------
   ./setup-termux.sh
-
-Este script:
-  - Detecta o caminho do opencode (OC_REAL)
-  - Ajusta o config.env com os caminhos do seu Termux
-  - Configura Tor na porta 9050 e Privoxy na porta 8118
-  - Testa se Tor e Privoxy estão respondendo
+  cp config.env.example config.env   # se ainda não existir
+  ./app/opencode-infinite.sh --install
+  opencodeinf
 
 --------------------------------------------------------------------------------
-PASSO 6 — Iniciar o OpenCode com rotação de IP
+CONFIGURAÇÃO
 --------------------------------------------------------------------------------
-Opção A — Launcher interativo (recomendado na primeira vez):
-  ./app/opencode-infinite.sh
-  # Escolha TOR quando perguntar o egress
+Arquivo: ~/.config/opencode-infinite/config.env (ou config.env na pasta)
 
-Opção B — Iniciar direto com Tor/Privoxy:
-  ./ctl-infinite.sh start
-
---------------------------------------------------------------------------------
-COMANDOS ÚTEIS DE CONTROLE
---------------------------------------------------------------------------------
-./ctl-infinite.sh start        # inicia rotator com proxy Tor (IP rotacionado)
-./ctl-infinite.sh stop         # para o rotator
-./ctl-infinite.sh restart      # reinicia o rotator
-./ctl-infinite.sh rotate-ip    # pede novo IP ao Tor e reinicia o rotator
-./ctl-infinite.sh status       # mostra IP, proxy, monitor e watchdog
-./ctl-infinite.sh ip           # mostra apenas o IP de saída atual
-
-./ctl-infinite.sh monitor start    # monitora limite automaticamente e rotaciona IP
-./ctl-infinite.sh monitor stop     # para o monitor
-./ctl-infinite.sh watchdog start   # inicia watchdog com proxy
-./ctl-infinite.sh watchdog stop    # para o watchdog
+  OC_EGRESS_DEFAULT=NONE   # ASK | WARP | TOR | PROXY | NONE
+  WATCH=1                  # monitora o log e retoma o chat
+  AUTO_ROTATE=1            # rotação automática
+  FALLBACK_DIRECT=1        # se o IP novo falhar, tenta direto uma vez
+  RESUME_MSG=continue      # mensagem usada ao retomar
+  UPDATE_CHECK=0           # evita loop de npm no Android
 
 --------------------------------------------------------------------------------
-ARQUIVO DE CONFIGURAÇÃO
+PROBLEMAS COMUNS
 --------------------------------------------------------------------------------
-Edite o arquivo config.env se precisar mudar algo:
+"opencodeinf: command not found"
+  feche e abra o Termux, ou rode: source ~/.bashrc
+  confirme: ls -l ~/.local/bin/opencodeinf
 
-  OC_EGRESS_DEFAULT=TOR      # egress padrão: TOR, WARP, PROXY, NONE ou ASK
-  OC_REAL=/caminho/do/opencode   # caminho do binário opencode no seu Termux
-  TOR_SOCKS_PORT=9050
-  TOR_HTTP_PORT=8118
+"opencode: command not found"
+  instale pelo opencode-bionic (passo 4) e rode ./setup-termux.sh
+
+429 / limite de uso
+  é o limite da conta free. O launcher tenta novo IP e, se falhar,
+  cai para a conexão direta (FALLBACK_DIRECT=1). Não há garantia de contorno:
+  rotacionar IP não aumenta a cota da conta.
+
+Serviço antigo com proxy preso
+  o launcher detecta e reinicia o serviço limpo ao abrir em NONE.
+  Para forçar: feche o OpenCode e rode "opencode service restart".
+
+Logs
+  tail -f ~/.config/opencode-infinite/launcher.log
+  ~/.config/opencode-infinite/launcher.log
 
 --------------------------------------------------------------------------------
-NOTA
+LICENÇA
 --------------------------------------------------------------------------------
-O arquivo config.env, logs, pids e cache do Tor NÃO estão no repositório
-(.gitignore). Cada usuário gera os seus próprios ao rodar os scripts.
-
---------------------------------------------------------------------------------
-Créditos: DJ M.S.N.
+GPL-3.0-or-later. Veja LICENSE e NOTICE. O launcher deriva do OpenCode Infinite
+de jeko1107 (GPLv3). Partes originais de DJ M.S.N. mantêm o aviso MIT em
+LICENSE-MIT.
 ================================================================================

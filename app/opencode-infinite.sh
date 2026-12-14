@@ -58,6 +58,7 @@ SETDEF=(
 'PROXY_API_CHECK|Proxy list|bool|0|Check the API host|A proxy must also reach the OpenCode API host.|'
 'PROXY_API_CHECK_URL|Proxy list|text|https://api.opencode.ai/|API check URL|Host used by the API check. Type - to clear.|'
 'AUTO_ROTATE|Rotation|bool|1|Automatic rotation|On: a limit gets a new IP and the chat resumes. Off: the menu decides.|'
+'FALLBACK_DIRECT|Rotation|bool|1|Fallback to direct|When the new route is still limited, try the direct connection once instead of looping on limited IPs.|'
 'ROTATE_TRIES_MAX|Rotation|num|4|Rotation attempts|Attempts per round when the route is not up.|1:20'
 'ROTATE_COOLDOWN|Rotation|num|10|Cooldown between attempts (s)|Seconds to wait between rotation tries. Cloudflare throttles rapid registrations.|0:300'
 'IP_FIND_MAX|Rotation|num|0|Burned IPs allowed|IPs the probe may reject before giving up. 0 = no limit.|0:10000'
@@ -860,6 +861,28 @@ service_healthy(){
   [ -n "$u" ] || return 1
   curl -s -m 3 "$u/global/health" >/dev/null 2>&1 || curl -s -m 3 "$u/" >/dev/null 2>&1
 }
+# local patch: the shared service is the process that calls the model, so the chosen route only applies when its
+# environment matches it. A NONE/VPN start must not inherit a proxy left by an earlier TOR/PROXY session.
+service_pid(){ ps aux 2>/dev/null | awk '/[o]pencode serve --service/ {print $2; exit}'; }
+service_proxy_env(){
+  local p; p=$(service_pid); [ -n "$p" ] || return 0
+  tr '\0' '\n' < "/proc/$p/environ" 2>/dev/null | sed -n 's/^HTTP_PROXY=//p' | head -n1
+}
+ensure_service_route(){ # 0 = the service env matches EGRESS (restarts it when needed)
+  local p cur; p=$(service_pid); [ -n "$p" ] || return 0  # no service yet: the TUI starts it with this env
+  cur=$(service_proxy_env)
+  if [ "$EGRESS" = NONE ]; then
+    [ -z "$cur" ] && return 0
+    say warn 'the shared service was using a proxy; restarting it on the direct connection (VPN included)...'
+    log "service route: proxy=$cur -> direct"
+  else
+    [ -n "$cur" ] && [ "$cur" = "${PROXY_URL:-}" ] && return 0
+    say warn 'restarting the shared service on the selected route...'
+    log "service route: proxy=${cur:-direct} -> ${PROXY_URL:-direct}"
+  fi
+  export_proxy
+  restart_service
+}
 restart_service(){ # 0 = the service answered again. Never kills the TUI, never touches the chats
   local out="$STATE_DIR/service-restart.out" rc i
   [ -x "$OC_REAL" ] || { say err 'opencode is not set up. Run "Connect with opencode" first.'; return 1; }
@@ -881,6 +904,11 @@ restart_service(){ # 0 = the service answered again. Never kills the TUI, never 
 }
 soft_restart(){ # $1 = folder. Limit path: rotate the IP, restart only the service, keep the TUI open
   local folder=${1:-$PWD} old new rc was_auto=$OPT_AUTO
+  if [ "$EGRESS" = NONE ]; then
+    say warn 'already on the direct connection; there is no route to rotate.'
+    log 'soft restart: EGRESS=NONE, nothing to rotate'
+    return 3
+  fi
   old=$(current_ip)
   say warn "limit hit: new IP and /restart (the chat stays open)..."
   OPT_AUTO=1  # the watcher runs while the TUI owns the terminal: never ask a question here
@@ -893,7 +921,25 @@ soft_restart(){ # $1 = folder. Limit path: rotate the IP, restart only the servi
   APP_EXE="${APP_EXE:-}"
   if [ -z "$APP_EXE" ] && [ "$AUTO_ROTATE" = 1 ]; then
     resume_run "$folder"; rc=$?
-    if [ "$rc" = 2 ] || [ "$rc" = 124 ]; then log 'soft restart: the new IP is limited too'; return 2; fi
+    if [ "$rc" = 2 ] || [ "$rc" = 124 ]; then
+      # Same fallback as the Termux launcher: rotating forever only burns time when every exit is refused.
+      if [ "$FALLBACK_DIRECT" = 1 ] && [ "$EGRESS" != NONE ]; then
+        say warn "the new IP is limited too. Trying the direct connection once."
+        log 'soft restart: fallback to direct'
+        EGRESS=NONE; PROXY_URL=""; export_proxy
+        if ! restart_service; then log 'soft restart: fallback direct service restart failed'; return 1; fi
+        resume_run "$folder"; rc=$?
+        if [ "$rc" != 2 ] && [ "$rc" != 124 ]; then
+          say ok 'the direct connection works. Resuming on it.'
+          log 'soft restart: direct connection accepted'
+          return 0
+        fi
+        say err 'the direct connection is limited too. Stopping the automatic rotation.'
+        log 'soft restart: direct connection is limited too'
+        return 3
+      fi
+      log 'soft restart: the new IP is limited too'; return 2
+    fi
   fi
   say ok "service restarted; the chat resumes automatically."
   return 0
@@ -980,12 +1026,13 @@ watch_log(){ # background: on a limit line, rotate the IP and restart only the s
         if [ "$AUTO_ROTATE" != 1 ]; then
           log "rate limit line seen in $(basename "$f"); AUTO_ROTATE=off, not rotating"
         else
-          if ! rot_gate; then log 'watcher stopped: 5 rotations in the last 30 minutes'; : > "$STATE_DIR/watch.stopped"; exit 0; fi
+          if ! rot_gate; then log 'watcher stopped: 5 rotations in the last 30 minutes'; printf 'rotations' > "$STATE_DIR/watch.stopped"; exit 0; fi
           log "rate limit line seen in $(basename "$f")"
           soft_restart "$folder" >>"$STATE_DIR/soft-restart.log" 2>&1
           case $? in
             0) log 'soft restart: done, TUI kept open';;
             2) log 'soft restart: new IP also limited; the watcher keeps running';;
+            3) log 'soft restart: rotation stopped (direct connection is limited)'; printf 'direct-limited' > "$STATE_DIR/watch.stopped"; exit 0;;
             *) log 'soft restart: failed; the watcher keeps running';;
           esac
           size=$(stat -c%s "$f" 2>/dev/null || echo 0)
@@ -996,7 +1043,7 @@ watch_log(){ # background: on a limit line, rotate the IP and restart only the s
           pos=$size; continue
         fi
         # v0.3.3: 5 rotations in 30 minutes is a loop: stop watching, run_session tells the user
-        if ! rot_gate; then log 'watcher stopped: 5 rotations in the last 30 minutes'; : > "$STATE_DIR/watch.stopped"; exit 0; fi
+        if ! rot_gate; then log 'watcher stopped: 5 rotations in the last 30 minutes'; printf 'rotations' > "$STATE_DIR/watch.stopped"; exit 0; fi
         log "limit line seen in $(basename "$f")"
         # v0.4.10: /restart style. Rotate + restart only the shared service; do NOT stop the TUI.
         # soft.log keeps the progress out of the TUI screen, launcher.log keeps the summary.
@@ -1004,6 +1051,7 @@ watch_log(){ # background: on a limit line, rotate the IP and restart only the s
         case $? in
           0) log 'soft restart: done, TUI kept open';;
           2) log 'soft restart: new IP also limited; the watcher keeps running';;
+          3) log 'soft restart: rotation stopped (direct connection is limited)'; printf 'direct-limited' > "$STATE_DIR/watch.stopped"; exit 0;;
           *) log 'soft restart: failed; the watcher keeps running';;
         esac
         size=$(stat -c%s "$f" 2>/dev/null || echo 0)
@@ -1061,7 +1109,7 @@ run_session(){ # run_session <folder> [opencode args...]: checks the window rule
 }
 run_session_inner(){ # run_session_inner <folder> [opencode args...]
   local folder=$1; shift
-  local cont="" start rc wpid
+  local cont="" start rc wpid direct_fallback=0
   [ "${START_CONTINUE:-0}" = 1 ] && cont=1; START_CONTINUE=0
   [ -d "$folder" ] || { say err "folder not found: $folder"; return 1; }
   printf '%s' "$folder" > "$STATE_DIR/last_folder"  # Auto opens this folder next time
@@ -1074,6 +1122,10 @@ run_session_inner(){ # run_session_inner <folder> [opencode args...]
   if [ "${ROUTE_READY:-0}" != 1 ] && ! egress_up; then
     say err "$EGRESS did not come up. Check the egress, then try again."
     log "egress $EGRESS failed to start"; return 1
+  fi
+  if ! ensure_service_route; then
+    say err 'could not switch the shared service to the selected route. Use /restart or opencodeinf --restart.'
+    log 'service route: restart failed'; return 1
   fi
   oc_runner
   while :; do
@@ -1089,7 +1141,13 @@ run_session_inner(){ # run_session_inner <folder> [opencode args...]
     else ( cd "$folder" && echo $BASHPID > "$OC_PIDS" && exec "${RUNNER[@]}" ${cont:+-c} "$@" ); rc=$?; fi
     : > "$OC_PIDS"
     [ -n "$wpid" ] && kill "$wpid" 2>/dev/null; WPID=
-    [ -f "$STATE_DIR/watch.stopped" ] && { say warn 'Watcher stopped: 5 rotations in 30 minutes. Not rotating again by itself; use New IP from the menu.'; rm -f "$STATE_DIR/watch.stopped"; }
+    if [ -f "$STATE_DIR/watch.stopped" ]; then
+      case $(cat "$STATE_DIR/watch.stopped" 2>/dev/null) in
+        direct-limited) say warn 'Watcher stopped: the direct connection is limited too. Not rotating again by itself; wait for the quota or use New IP from the menu.';;
+        *) say warn 'Watcher stopped: 5 rotations in 30 minutes. Not rotating again by itself; use New IP from the menu.';;
+      esac
+      rm -f "$STATE_DIR/watch.stopped"
+    fi
     log "opencode exited rc=$rc"
     if [ -f "$ASK_FLAG" ]; then  # v0.3.3: rate limit. Yes = the limit path below; no = the same chat reopens on the same IP
       rm -f "$ASK_FLAG"
@@ -1111,7 +1169,24 @@ run_session_inner(){ # run_session_inner <folder> [opencode args...]
     if ! egress_new; then say err "no new route after $ROTATE_TRIES_MAX tries."; return 1; fi
     say ok "new route: $(current_ip)"
     resume_run "$folder"; rc=$?
-    if [ "$rc" = 2 ] || [ "$rc" = 124 ]; then say warn "the new IP is limited too. Rotating again."; continue; fi
+    if [ "$rc" = 2 ] || [ "$rc" = 124 ]; then
+      if [ "$FALLBACK_DIRECT" = 1 ] && [ "$EGRESS" != NONE ] && [ "$direct_fallback" = 0 ]; then
+        direct_fallback=1
+        say warn "the new IP is limited too. Trying the direct connection once."
+        log "fallback: $EGRESS route is limited, trying NONE (direct)"
+        EGRESS=NONE; PROXY_URL=""; export_proxy
+        resume_run "$folder"; rc=$?
+        if [ "$rc" != 2 ] && [ "$rc" != 124 ]; then
+          say ok "the direct connection works. Resuming on it."
+          log "fallback: direct connection accepted, the chat resumes on it"
+          cont="--continue"; continue
+        fi
+        say err "the direct connection is limited too. Stopping so the launcher does not loop."
+        log "fallback: direct connection is limited too, stopping"
+        return 1
+      fi
+      say warn "the new IP is limited too. Rotating again."; continue
+    fi
     cont="--continue"
   done
 }
@@ -1145,7 +1220,7 @@ fix_old_shim(){ # v2.52 and older replaced $BIN_DIR/opencode with a launcher shi
 }
 write_shims(){ # the commands. opencode itself is never written: it stays the real one
   mkdir -p "$BIN_DIR" "$APP_DIR"
-  cp "$SELF" "$APP_DIR/opencode-infinite.sh"
+  [ "$SELF" -ef "$APP_DIR/opencode-infinite.sh" ] || cp "$SELF" "$APP_DIR/opencode-infinite.sh"
   oc_runner
   fix_old_shim
   write_bin_cmds
@@ -1343,7 +1418,8 @@ commands_install(){ # commands_install [quiet]: quiet = --install, no pause
   OC_REAL=""; OC_LINK=""
   if ! find_real_opencode; then say err "opencode was not found. Install it first: npm i -g @opencode/cli"; [ "$q" = quiet ] || pause; return 1; fi
   mkdir -p "$BIN_DIR" "$APP_DIR"
-  cp "$SELF" "$APP_DIR/opencode-infinite.sh"; oc_runner
+  [ "$SELF" -ef "$APP_DIR/opencode-infinite.sh" ] || cp "$SELF" "$APP_DIR/opencode-infinite.sh"
+  oc_runner
   write_bin_cmds
   cfg_set OC_REAL "$OC_REAL"; cfg_set OC_LINK "$OC_LINK"
   ensure_path
@@ -1511,7 +1587,7 @@ redact_stream(){
 }
 
 # ---------------------------------------------------------------- auto, direct commands, status, commands menu
-# auto_run: no questions. The last folder, the fastest installed route, a new IP, a fresh chat
+# auto_run: no questions. The last folder, the configured route (NONE = direct/VPN) or the fastest installed route, a fresh chat
 auto_run(){
   local first m folder; local -a chain=()
   OPT_AUTO=1; ROUTE_READY=0
@@ -1519,9 +1595,15 @@ auto_run(){
   # but it does detect an existing CLI and writes the setup files when they are missing.
   ensure_deps
   [ "$SETUP_DONE" = 1 ] || { say err 'opencode was not found. Run opencodeinf and use Connect with opencode.'; return 1; }
-  first=$(auto_pick); mapfile -t chain < <(auto_chain "$first")  # an array: a command in the loop may read stdin
+  if [ "$OC_EGRESS_DEFAULT" = NONE ]; then
+    # local patch: NONE means the system connection (VPN included). Auto must not rotate away from it.
+    first=NONE; chain=(NONE)
+  else
+    first=$(auto_pick); mapfile -t chain < <(auto_chain "$first")  # an array: a command in the loop may read stdin
+  fi
   for m in "${chain[@]}"; do
     EGRESS=$m
+    if [ "$m" = NONE ]; then PROXY_URL=""; ROUTE_READY=1; break; fi
     if egress_new; then ROUTE_READY=1; break; fi
     log "auto: $m gave no new route, trying the next one"
   done
@@ -1551,7 +1633,7 @@ cat <<EOF
 OpenCode Infinite $VERSION
 
   opencodeinf                        the menu
-  opencodeinf --auto                 last folder, fastest installed route, new IP, fresh chat. No questions
+  opencodeinf --auto                 last folder, configured route (NONE = direct/VPN) or fastest, fresh chat. No questions
   opencodeinf --restart              /restart style: restarts only the OpenCode service, chats stay open
   opencodeinf --install              write the commands and exit
   opencodeinf --preset NAME          OpenCode on WARP, TOR or PROXY in this folder (NAME = warp, tor, proxy)
@@ -1673,7 +1755,7 @@ home(){
     if [ "$CHECKED" = 0 ]; then CHECKED=1; ensure_deps; load_cfg; set_theme "$OCUI_THEME"; load_lang; [ "$UPDATE_ASK" = ask ] && check_updates auto; fi
     reset_items; SHOW_BANNER=1; HEAD=()
     local -a acts=()
-    item "$(tx 'Auto opencode')" '' 'Last folder, the fastest installed route, a new IP and a fresh chat. No questions asked.'; acts+=(auto_home)
+    item "$(tx 'Auto opencode')" '' 'Last folder; NONE = direct/VPN connection, otherwise the fastest installed route and a new IP. Fresh chat, no questions.'; acts+=(auto_home)
     item "$(tx 'Launch OpenCode')" '' 'Pick a folder and a connection, then start OpenCode.'; acts+=(launch)
     item "$(tx 'Status')" '' 'Which routes are installed, and the last measured time of each. Enter on a missing one installs it.'; acts+=(status_menu)
     if [ "$SETUP_DONE" = 1 ]; then

@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+exec /data/data/com.termux/files/usr/bin/opencode  "$@"

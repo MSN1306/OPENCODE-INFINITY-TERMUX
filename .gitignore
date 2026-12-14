@@ -39,6 +39,10 @@ resume.out
 rotations.log
 watch.stopped
 
+# Backups locais criados pelo restaurar-becap.sh
+opencode-rotator-backups/
+restore-*/
+
 # macOS / Linux
 .DS_Store
 Thumbs.db

@@ -1,69 +1,78 @@
 ================================================================================
-COMANDOS PARA COPIAR E COLAR NO TERMUX
+OPENCODE INFINITE — COMANDOS PARA COPIAR E COLAR NO TERMUX
+Repositório: https://github.com/MSN1306/OPENCODE-INFINITY-TERMUX
 ================================================================================
-Abra o Termux, cole cada bloco abaixo e pressione ENTER.
+Abra o Termux e cole cada bloco. Pressione ENTER após cada um.
 
 --------------------------------------------------------------------------------
-BLOCO 1 — Instalar dependências básicas
+BLOCO 1 — Dependências básicas
 --------------------------------------------------------------------------------
-pkg update -y && pkg upgrade -y && pkg install -y git curl wget tor privoxy nodejs openssl
+pkg update -y && pkg upgrade -y
+pkg install -y git curl jq xdg-user-dirs
 
 --------------------------------------------------------------------------------
 BLOCO 2 — Clonar o repositório
 --------------------------------------------------------------------------------
-git clone https://github.com/SEU_USUARIO/opencode-infinite-termux.git
-cd opencode-infinite-termux
+git clone https://github.com/MSN1306/OPENCODE-INFINITY-TERMUX.git
+cd OPENCODE-INFINITY-TERMUX
 
 --------------------------------------------------------------------------------
-BLOCO 3 — Permissão nos scripts
+BLOCO 3 — Instalar/restaurar (recomendado)
 --------------------------------------------------------------------------------
-chmod +x install-termux.sh setup-termux.sh app/opencode-infinite.sh ctl-infinite.sh
+bash restaurar-becap.sh
+
+Ele valida MD5, instala tor/privoxy se faltarem, restaura os arquivos,
+confere a sintaxe e ajusta o OC_REAL/atalhos.
 
 --------------------------------------------------------------------------------
-BLOCO 4 — Instalar OpenCode CLI e dependências
+BLOCO 4 — Abrir o launcher
 --------------------------------------------------------------------------------
+opencodeinf
+
+Na primeira abertura: escolha NONE (direto/VPN) para uso normal.
+TOR é só para teste manual.
+
+--------------------------------------------------------------------------------
+ALTERNATIVA — Instalação manual
+--------------------------------------------------------------------------------
+chmod +x install-termux.sh setup-termux.sh app/opencode-infinite.sh
 ./install-termux.sh
-
---------------------------------------------------------------------------------
-BLOCO 5 — Adaptação automática ao Termux
---------------------------------------------------------------------------------
 ./setup-termux.sh
+./app/opencode-infinite.sh --install
+opencodeinf
 
 --------------------------------------------------------------------------------
-BLOCO 6 — Iniciar o OpenCode com rotação de IP (Tor)
+INSTALAÇÃO EM UM COMANDO SÓ
 --------------------------------------------------------------------------------
-./ctl-infinite.sh start
+curl -fsSL https://raw.githubusercontent.com/MSN1306/OPENCODE-INFINITY-TERMUX/main/app/instalar-opencode-infinite.sh | bash
 
 --------------------------------------------------------------------------------
-OU USE O LAUNCHER INTERATIVO (primeira vez)
+COMANDOS DO DIA A DIA
 --------------------------------------------------------------------------------
-./app/opencode-infinite.sh
-# Escolha TOR quando perguntar o egress
+opencodeinf                 # launcher interativo
+opencodeinf --auto          # usa a rota padrão do config.env
+opencodeinf --tor           # força Tor nesta sessão
+opencodeoc                  # opencode puro, sem launcher
+oc-ip-rotate status         # estado do Tor/IP (manual)
+oc-ip-rotate rotate         # novo IP Tor (manual)
+oc-ip-rotate up             # sobe Tor + Privoxy
+oc-ip-rotate monitor stop   # garante que nenhum monitor antigo ficou rodando
 
 --------------------------------------------------------------------------------
-COMANDOS DE CONTROLE (cole um por vez)
+SE O "opencode" NÃO EXISTIR
 --------------------------------------------------------------------------------
-./ctl-infinite.sh status       # ver IP e status
-./ctl-infinite.sh ip           # ver IP de saída atual
-./ctl-infinite.sh rotate-ip    # trocar IP manualmente
-./ctl-infinite.sh stop         # parar tudo
-./ctl-infinite.sh restart      # reiniciar
-./ctl-infinite.sh monitor start    # monitorar limite e rotacionar IP automaticamente
-./ctl-infinite.sh monitor stop     # parar monitor
-./ctl-infinite.sh watchdog start   # iniciar watchdog
-./ctl-infinite.sh watchdog stop    # parar watchdog
+No Termux NÃO use: npm install -g @opencode/cli  (erro EBADPLATFORM)
+Use o opencode-bionic:
+  pkg install -y curl git nodejs-lts
+  curl -fsSL https://raw.githubusercontent.com/bd-loser/opencode-bionic/main/repo-setup.sh | bash
+  command -v opencode
 
 --------------------------------------------------------------------------------
-SE DER ERRO DE "opencode não encontrado"
+LOG E DIAGNÓSTICO
 --------------------------------------------------------------------------------
-npm install -g @opencode/cli
+tail -f ~/.config/opencode-infinite/launcher.log
+md5sum -c MD5SUMS.txt
+bash -n opencode-infinite.sh restaurar-becap.sh oc-ip-rotate
 
---------------------------------------------------------------------------------
-Editar config.env se necessário
---------------------------------------------------------------------------------
-nano config.env
-# Ajuste OC_REAL com o caminho do opencode: which opencode
-
---------------------------------------------------------------------------------
-Créditos: DJ M.S.N.
+Créditos: DJ M.S.N. e projeto original OpenCode Infinite (jeko1107, GPLv3).
 ================================================================================

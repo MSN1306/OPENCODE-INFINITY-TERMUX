@@ -5,7 +5,7 @@
 #
 # O que faz (tudo automatico):
 #   1. Atualiza pacotes do Termux
-#   2. Instala dependencias (git curl wget tor privoxy nodejs-lts)
+#   2. Instala dependencias (git curl wget jq xdg-user-dirs tor privoxy nodejs-lts)
 #   3. Instala o OpenCode via opencode-bionic (funciona no Android)
 #   4. Baixa/atualiza o repositorio do GitHub (MSN1306/OPENCODE-INFINITY-TERMUX)
 #   5. Corrige permissoes (chmod +x) de todos os scripts
@@ -30,7 +30,7 @@ pkg update -y && pkg upgrade -y
 
 # ------------------------------------------------------------- 2. Dependencias
 echo "[2/7] Instalando dependencias..."
-pkg install -y git curl wget tor privoxy nodejs-lts openssl
+pkg install -y git curl wget jq xdg-user-dirs tor privoxy nodejs-lts openssl
 
 # ------------------------------------------------------------- 3. OpenCode (opencode-bionic, funciona no Android)
 echo "[3/7] Instalando OpenCode (metodo que funciona no Android)..."
@@ -54,11 +54,22 @@ REPO_DIR="$HOME/OPENCODE-INFINITY-TERMUX"
 if [ -d "$REPO_DIR" ]; then
   cd "$REPO_DIR"
   git config --global --add safe.directory "$REPO_DIR" 2>/dev/null || true
-  git pull origin main || { echo "AVISO: pull falhou, tentando rebaixar..."; cd "$HOME"; rm -rf "$REPO_DIR"; git clone https://github.com/MSN1306/OPENCODE-INFINITY-TERMUX.git; cd "$REPO_DIR"; }
+  # atualiza sem apagar a pasta (apagar quebra o shell que esta dentro dela)
+  git fetch origin main 2>/dev/null && git reset --hard origin/main 2>/dev/null || \
+    { echo "AVISO: nao consegui atualizar; seguindo com a copia local."; }
 else
   git clone https://github.com/MSN1306/OPENCODE-INFINITY-TERMUX.git "$REPO_DIR"
   cd "$REPO_DIR"
 fi
+
+# ------------------------------------------------------------- 4b. Instalar comandos opencodeinf/opencodeoc
+echo "[4b] Instalando comandos opencodeinf/opencodeoc..."
+bash "$REPO_DIR/app/opencode-infinite.sh" --install >/dev/null 2>&1 || \
+  echo "AVISO: --install falhou; os comandos podem nao existir."
+case ":$PATH:" in
+  *":$HOME/.local/bin:"*) ;;
+  *) export PATH="$HOME/.local/bin:$PATH";;
+esac
 
 # ------------------------------------------------------------- 5. Permissoes
 echo "[5/7] Ajustando permissoes de execucao..."

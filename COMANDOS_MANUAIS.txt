@@ -48,11 +48,13 @@ O script:
   - valida a sintaxe e roda "opencodeinf --install";
   - mostra o status.
 
-PASSO 6 — Abrir
+PASSO 6 — Ligar a VPN e abrir
 --------------------------------------------------------------------------------
-  opencodeinf
+  Ligue um aplicativo de VPN no celular.
 
-Na primeira abertura, escolha NONE (direto/VPN) para uso normal.
+  opencodeinf --auto
+
+O --auto usa a conexão do sistema (VPN incluída), sem Tor/proxy.
 TOR só serve para teste manual: os exits do Tor costumam receber 429 do
 gateway free do OpenCode.
 

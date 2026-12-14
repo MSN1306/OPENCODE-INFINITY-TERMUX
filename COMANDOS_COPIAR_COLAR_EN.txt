@@ -25,12 +25,14 @@ It checks MD5, installs tor/privoxy if missing, restores the files,
 syntax-checks them, and fixes OC_REAL/shortcuts.
 
 --------------------------------------------------------------------------------
-BLOCK 4 — Start the launcher
+BLOCK 4 — Turn on the VPN and start
 --------------------------------------------------------------------------------
-opencodeinf
+Turn on a VPN app on your phone before continuing.
 
-On first start choose NONE (direct/VPN) for normal use.
-TOR is for manual testing only.
+opencodeinf --auto
+
+--auto uses the system connection (VPN included), no Tor/proxy.
+TOR is for manual testing only and usually gets 429 from the free gateway.
 
 --------------------------------------------------------------------------------
 ALTERNATIVE — Manual install

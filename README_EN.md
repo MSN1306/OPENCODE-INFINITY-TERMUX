@@ -11,6 +11,18 @@ This is the **Termux (Android)** adaptation of [OpenCode Infinite](https://gitla
 
 ---
 
+> ### ✅ Recommended on Android: use a VPN app + `--auto`
+>
+> Turn on a **VPN app** on your phone (your provider's VPN or a trusted VPN app) and run:
+>
+> ```bash
+> opencodeinf --auto
+> ```
+>
+> `--auto` respects `OC_EGRESS_DEFAULT=NONE` and uses the system connection — **VPN included**, no Tor, no proxy. This is the path that works: Tor exits get `429 FreeUsageLimitError` from the free gateway, while VPN/direct responds normally. No need to pick a route in the menu or restart the service.
+
+---
+
 ## Repository contents
 
 | File | Purpose |
@@ -61,10 +73,10 @@ The script:
 5. runs `bash -n` and `opencodeinf --install` (fixes `OC_REAL` and commands);
 6. prints the status and does **not** start an external monitor.
 
-Then close the current Infinite and start it again:
+Then turn on the **VPN app** and start it again:
 
 ```bash
-opencodeinf
+opencodeinf --auto
 ```
 
 > `opencodeinf` lives in `~/.local/bin`, already on `PATH` via `.bashrc`.

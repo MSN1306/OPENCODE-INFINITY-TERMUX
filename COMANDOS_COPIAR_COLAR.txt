@@ -25,12 +25,14 @@ Ele valida MD5, instala tor/privoxy se faltarem, restaura os arquivos,
 confere a sintaxe e ajusta o OC_REAL/atalhos.
 
 --------------------------------------------------------------------------------
-BLOCO 4 — Abrir o launcher
+BLOCO 4 — Ligar a VPN e abrir
 --------------------------------------------------------------------------------
-opencodeinf
+Ligue um aplicativo de VPN no celular antes de continuar.
 
-Na primeira abertura: escolha NONE (direto/VPN) para uso normal.
-TOR é só para teste manual.
+opencodeinf --auto
+
+O --auto usa a conexão do sistema (VPN incluída), sem Tor/proxy.
+TOR é só para teste manual e costuma receber 429 do gateway free.
 
 --------------------------------------------------------------------------------
 ALTERNATIVA — Instalação manual

@@ -11,6 +11,18 @@ Este repositório é a adaptação para **Termux (Android)** do [OpenCode Infini
 
 ---
 
+> ### ✅ Recomendado no Android: use um app de VPN + `--auto`
+>
+> Ligue um **aplicativo de VPN** no celular (o do seu provedor ou um app de VPN confiável) e rode:
+>
+> ```bash
+> opencodeinf --auto
+> ```
+>
+> O `--auto` respeita `OC_EGRESS_DEFAULT=NONE` e usa a conexão do sistema — **VPN incluída**, sem Tor e sem proxy. É o caminho que funciona: os exits do Tor recebem `429 FreeUsageLimitError` do gateway free, enquanto a VPN/direto responde normalmente. Não é preciso escolher rota no menu nem reiniciar o serviço.
+
+---
+
 ## O que está neste repositório
 
 | Arquivo | Função |
@@ -61,10 +73,10 @@ O `restaurar-becap.sh`:
 5. valida a sintaxe (`bash -n`) e roda `opencodeinf --install` (ajusta `OC_REAL` e comandos);
 6. mostra o status e **não** inicia monitor externo.
 
-Depois, feche o Infinite atual e abra de novo:
+Depois, conecte o **app de VPN** e abra de novo:
 
 ```bash
-opencodeinf
+opencodeinf --auto
 ```
 
 > O `opencodeinf` fica em `~/.local/bin`, já no `PATH` pelo `.bashrc`.

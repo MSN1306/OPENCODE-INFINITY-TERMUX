@@ -135,8 +135,8 @@ if [ "$RC" -eq 0 ]; then
   echo "RESTAURACAO CONCLUIDA COM SUCESSO."
   echo "Dependencias verificadas/instaladas: curl, jq, xdg-user-dirs, tor, privoxy."
   echo "Tor/Privoxy ficam por conta do launcher (mecanica do projeto)."
-  echo "Feche o Infinite atual e abra de novo: opencodeinf"
-  echo "No launcher: NONE = direto (padrao); TOR sobe Tor+Privoxy."
+  echo "Ligue o app de VPN e abra de novo: opencodeinf --auto"
+  echo "No launcher: NONE = direto/VPN (padrao); TOR sobe Tor+Privoxy."
   echo "Se o IP novo do TOR continuar limitado, ele cai para direto sozinho (FALLBACK_DIRECT=1)."
 else
   echo "RESTAURACAO COM ERROS (RC=$RC). Veja as mensagens acima."

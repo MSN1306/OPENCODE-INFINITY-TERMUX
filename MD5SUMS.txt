@@ -1,4 +1,4 @@
-9a0805a88e7b66d03b9e56fd4e402fd1  restaurar-becap.sh
+a6f0a513c04de0aad86ce860d64cde7d  restaurar-becap.sh
 ef0c5caad320ba76b744f7eae7472378  opencode-infinite.sh
 ef0c5caad320ba76b744f7eae7472378  app/opencode-infinite.sh
 b61fdb3d6125510dc460f9ae7ad212c7  oc-ip-rotate
